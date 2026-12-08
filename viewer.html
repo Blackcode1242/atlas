@@ -24,8 +24,12 @@ button{font:inherit;color:var(--ink);background:#292d32;border:1px solid #ffffff
 .pin.sel svg,.pin:hover svg,.pin:focus-visible svg{filter:drop-shadow(0 0 5px #ffdb8d) drop-shadow(0 4px 7px #000e)}
 .pin:focus-visible{outline:none}
 @keyframes pinBob{0%,100%{margin-top:0}50%{margin-top:-2px}}@keyframes pinPop{from{opacity:0;scale:.3;translate:0 -26px}to{opacity:1;scale:1;translate:0 0}}
-#coverLayer,#coverPreview{position:absolute;z-index:7;pointer-events:none;overflow:visible}
- #coverPreview{z-index:9}
+#coverLayer,#labelLayer,#coverPreview{position:absolute;pointer-events:none;overflow:visible}
+ #coverLayer{z-index:7}
+ #pins{z-index:8}
+ #labelLayer{z-index:8}
+ #marker{z-index:9}
+ #coverPreview{z-index:10}
  #marker{position:absolute;z-index:8;transform:translate(-50%,-50%) scale(var(--inv,1));width:64px!important;min-width:64px!important;max-width:64px!important;height:64px!important;min-height:64px!important;max-height:64px!important;overflow:hidden;box-sizing:border-box;flex:none;border:0;border-radius:0;background:transparent;color:#e6e8eb;display:flex;align-items:center;justify-content:center;font-size:30px;cursor:grab;touch-action:none;box-shadow:none;animation:markerFloat 3.2s ease-in-out infinite}
 #marker img{display:block;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain;border:0;border-radius:0;pointer-events:none;filter:drop-shadow(0 3px 5px #000a)}#marker.drag{cursor:grabbing;animation:none;scale:1.12}
 @keyframes markerFloat{0%,100%{translate:0 0}50%{translate:0 -4px}}
@@ -85,7 +89,7 @@ label{display:block;font-size:11px;color:var(--muted);margin:9px 0 4px}input,sel
       <img id="mapImg" class="hidden" alt="">
       <div id="centerTitle" class="hidden"><span class="ornament">✦ ───── ✦</span><strong id="cityName"></strong></div>
       <div id="mapRig"></div><div id="pins"></div>
-      <svg id="coverLayer" aria-hidden="true"></svg><svg id="coverPreview" aria-hidden="true"></svg>
+      <svg id="coverLayer" aria-hidden="true"></svg><svg id="labelLayer" aria-hidden="true"></svg><svg id="coverPreview" aria-hidden="true"></svg>
       <button id="marker" class="hidden" aria-label="Mover marcador do grupo">⌖</button>
       <div id="hoverCard" class="hidden" role="tooltip"><strong id="hoverTitle"></strong><div id="hoverDescription"></div></div>
     </div></div>
@@ -100,9 +104,9 @@ import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
 const KEY="com.atlas/exploration",LOCAL="atlas:gm:v2:",OLD_LOCAL="atlas:gm:v1:",MODAL="com.atlas/viewer";
 const $=s=>document.querySelector(s),params=new URLSearchParams(location.search),requestedMode=params.get("mode")||"view";
 let isGM=false,editMode=false,roomId="",data=null,shared=null,selected="",placing=false,dragging=false,writeTimer,pinnedTooltip="",metadataQueue=Promise.resolve();
-let drawingTool="select",drawingState=null,polygonPoints=[],polygonCursor=null,selectedLabel="",drawingHistory=[],drawingFuture=[],animateEraseId="",labelDragId="";
+let drawingTool="select",drawingState=null,polygonPoints=[],polygonCursor=null,selectedLabel="",drawingHistory=[],drawingFuture=[],animateEraseId="",labelDragId="",brushSize=4,eraserSize=5,lastRevealAllId="";
 const zoom={level:1,x:0,y:0};let panning=false,panStart=null,pendingOpening=false,dragOffset={x:0,y:0};
-const el={rig:$("#mapRig"),view:$("#view"),area:$("#mapArea"),stage:$("#mapStage"),art:$("#mapArt"),img:$("#mapImg"),placeholder:$("#placeholder"),pins:$("#pins"),coverLayer:$("#coverLayer"),coverPreview:$("#coverPreview"),marker:$("#marker"),center:$("#centerTitle"),city:$("#cityName"),title:$("#mapTitle"),side:$("#side"),sideTitle:$("#sideTitle"),content:$("#sideContent"),add:$("#addPin"),toast:$("#toast"),zoomLevel:$("#zoomLevel"),sound:$("#soundToggle"),hover:$("#hoverCard"),hoverTitle:$("#hoverTitle"),hoverDescription:$("#hoverDescription")};
+const el={rig:$("#mapRig"),view:$("#view"),area:$("#mapArea"),stage:$("#mapStage"),art:$("#mapArt"),img:$("#mapImg"),placeholder:$("#placeholder"),pins:$("#pins"),coverLayer:$("#coverLayer"),labelLayer:$("#labelLayer"),coverPreview:$("#coverPreview"),marker:$("#marker"),center:$("#centerTitle"),city:$("#cityName"),title:$("#mapTitle"),side:$("#side"),sideTitle:$("#sideTitle"),content:$("#sideContent"),add:$("#addPin"),toast:$("#toast"),zoomLevel:$("#zoomLevel"),sound:$("#soundToggle"),hover:$("#hoverCard"),hoverTitle:$("#hoverTitle"),hoverDescription:$("#hoverDescription")};
 function cleanPin(p){return {id:String(p.id||newId()),x:clamp(Number.isFinite(+p.x)?+p.x:.5,0,1),y:clamp(Number.isFinite(+p.y)?+p.y:.5,0,1),title:String(p.title||"Novo lugar"),visibility:["hidden","unknown","revealed"].includes(p.visibility)?p.visibility:"hidden",description:String(p.description||""),gmNotes:String(p.gmNotes||"")}}
 function cleanPoints(points,limit=500){return Array.isArray(points)?points.slice(0,limit).map(p=>[clamp(Number.isFinite(+p?.[0])?+p[0]:.5,0,1),clamp(Number.isFinite(+p?.[1])?+p[1]:.5,0,1)]):[]}
 function cleanCover(c){
@@ -114,12 +118,12 @@ function cleanMapLabel(l){
   const colors=["#eee4d0","#f0d6a5","#d8dedf","#d1c7b5","#e5e5e5","#e0c6a2"];
   return {id:String(l.id||newId()),x:clamp(Number.isFinite(+l.x)?+l.x:.5,0,1),y:clamp(Number.isFinite(+l.y)?+l.y:.5,0,1),text:String(l.text||"Novo título").slice(0,80),size:clamp(Number.isFinite(+l.size)?+l.size:24,12,72),color:colors.includes(l.color)?l.color:"#eee4d0",align:["start","middle","end"].includes(l.align)?l.align:"middle"}
 }
-function normalize(d){const x=Object.assign({version:1,title:"",mapUrl:"",animation:"fold",marker:{url:"",x:.5,y:.55},pins:[],covers:[],mapLabels:[]},d||{});if(x.animation==="fade")x.animation="accordion";if(!["fold","slide","accordion"].includes(x.animation))x.animation="fold";x.marker=Object.assign({url:"",x:.5,y:.55},x.marker||{});x.marker.x=clamp(Number.isFinite(+x.marker.x)?+x.marker.x:.5,0,1);x.marker.y=clamp(Number.isFinite(+x.marker.y)?+x.marker.y:.55,0,1);x.pins=Array.isArray(x.pins)?x.pins.map(cleanPin):[];x.covers=Array.isArray(x.covers)?x.covers.slice(0,100).map(cleanCover):[];x.mapLabels=Array.isArray(x.mapLabels)?x.mapLabels.slice(0,200).map(cleanMapLabel):[];return x}
+function normalize(d){const x=Object.assign({version:1,title:"",mapUrl:"",animation:"fold",marker:{url:"",x:.5,y:.55},pins:[],covers:[],mapLabels:[],coverRevealEvent:null},d||{});if(x.animation==="fade")x.animation="accordion";if(!["fold","slide","accordion"].includes(x.animation))x.animation="fold";x.marker=Object.assign({url:"",x:.5,y:.55},x.marker||{});x.marker.x=clamp(Number.isFinite(+x.marker.x)?+x.marker.x:.5,0,1);x.marker.y=clamp(Number.isFinite(+x.marker.y)?+x.marker.y:.55,0,1);x.pins=Array.isArray(x.pins)?x.pins.map(cleanPin):[];x.covers=Array.isArray(x.covers)?x.covers.slice(0,100).map(cleanCover):[];x.mapLabels=Array.isArray(x.mapLabels)?x.mapLabels.slice(0,200).map(cleanMapLabel):[];x.coverRevealEvent=x.coverRevealEvent&&typeof x.coverRevealEvent.id==="string"?{id:x.coverRevealEvent.id}:null;return x}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 function clamp(n,a,b){return Math.max(a,Math.min(b,n))}
 function key(){return LOCAL+roomId}function oldKey(){return OLD_LOCAL+roomId}
 function fromPublic(d){return normalize(d||{})}
-function publicView(d){return {version:1,title:d.title||"",mapUrl:d.mapUrl||"",animation:d.animation||"fold",marker:{url:d.marker.url||"",x:d.marker.x,y:d.marker.y},pins:d.pins.filter(p=>p.visibility!=="hidden").map(p=>({id:p.id,x:p.x,y:p.y,title:p.title,visibility:p.visibility,description:p.visibility==="revealed"?p.description:""})),covers:(d.covers||[]).map(cleanCover),mapLabels:(d.mapLabels||[]).map(cleanMapLabel)}}
+function publicView(d){return {version:1,title:d.title||"",mapUrl:d.mapUrl||"",animation:d.animation||"fold",marker:{url:d.marker.url||"",x:d.marker.x,y:d.marker.y},pins:d.pins.filter(p=>p.visibility!=="hidden").map(p=>({id:p.id,x:p.x,y:p.y,title:p.title,visibility:p.visibility,description:p.visibility==="revealed"?p.description:""})),covers:(d.covers||[]).map(cleanCover),mapLabels:(d.mapLabels||[]).map(cleanMapLabel),coverRevealEvent:d.coverRevealEvent||null}}
 function say(t){el.toast.textContent=t;el.toast.classList.add("show");clearTimeout(say.timer);say.timer=setTimeout(()=>el.toast.classList.remove("show"),2300)}
 function saveLocal(){try{localStorage.setItem(key(),JSON.stringify(data))}catch(e){say("Não foi possível salvar as notas privadas do mestre.")}}
 async function savePublic(){try{await OBR.scene.setMetadata({[KEY]:publicView(data)});shared=publicView(data);return true}catch(e){console.error(e);say("Não foi possível sincronizar o mapa na cena.");return false}}
@@ -208,63 +212,112 @@ function coverGeometry(c){
   if(c.kind==="polygon"&&pts.length>=3)return "M "+pts.map(p=>p.x+" "+p.y).join(" L ")+" Z";
   return ""
 }
-function coverPathNode(c,d){
-  const path=svgNode("path",{d,fill:c.kind==="brush"?"none":"white"});
-  if(c.kind==="brush"){path.setAttribute("stroke","white");path.setAttribute("stroke-width",Math.max(10,Math.min(box.w,box.h)*c.width));path.setAttribute("stroke-linecap","round");path.setAttribute("stroke-linejoin","round")}
+function coverPathNode(c,d,strokeWidth){
+  const brush=c.kind==="brush";
+  const path=svgNode("path",{d,fill:brush?"none":"white"});
+  if(brush){path.setAttribute("stroke","white");path.setAttribute("stroke-width",strokeWidth);path.setAttribute("stroke-linecap","round");path.setAttribute("stroke-linejoin","round")}
   return path
 }
 function renderCoverLayer(){
-  if(!el.coverLayer)return;
+  if(!el.coverLayer||!el.labelLayer)return;
   layout();
   const w=Math.max(1,box.w),h=Math.max(1,box.h),minDim=Math.min(w,h);
-  [el.coverLayer,el.coverPreview].forEach(svg=>{svg.setAttribute("viewBox","0 0 "+w+" "+h);Object.assign(svg.style,{left:box.left+"px",top:box.top+"px",width:w+"px",height:h+"px"})});
-  el.coverLayer.innerHTML="";
-  const defs=svgNode("defs");
-  const pattern=svgNode("pattern",{id:"atlasGraphitePattern",patternUnits:"userSpaceOnUse",width:23,height:23});
-  pattern.append(
-    svgNode("path",{d:"M-4 5 Q3 -2 10 6 T25 7 M-5 17 Q2 10 11 18 T26 19",fill:"none",stroke:"#d5cec2","stroke-width":1.35,opacity:.48}),
-    svgNode("path",{d:"M-3 17 Q6 9 14 2 M8 29 Q16 20 26 12 M-4 4 L15 23",fill:"none",stroke:"#292a2c","stroke-width":1.5,opacity:.42})
-  );defs.append(pattern);el.coverLayer.append(defs);
-  (data||shared)?.covers?.forEach((c,index)=>{
-    const d=coverGeometry(c);if(!d)return;
-    const id="atlas-cover-"+index+"-"+String(c.id).replace(/[^a-zA-Z0-9_-]/g,"");
-    const clip=svgNode("clipPath",{id:id+"-clip",clipPathUnits:"userSpaceOnUse"});clip.append(coverPathNode(c,d));defs.append(clip);
-    const mask=svgNode("mask",{id:id+"-mask",maskUnits:"userSpaceOnUse",x:0,y:0,width:w,height:h});
-    mask.append(svgNode("rect",{x:0,y:0,width:w,height:h,fill:"white"}));
-    (c.erasures||[]).forEach(e=>{
-      const pts=e.points.map(p=>({x:p[0]*w,y:p[1]*h}));if(pts.length<2)return;
-      const eraseD="M "+pts.map(p=>p.x+" "+p.y).join(" L ");
-      const path=svgNode("path",{d:eraseD,fill:"none",stroke:"black","stroke-width":Math.max(8,minDim*e.width),"stroke-linecap":"round","stroke-linejoin":"round"});
-      mask.append(path);
-      if(e.id===animateEraseId)requestAnimationFrame(()=>{try{const len=Math.max(1,path.getTotalLength());path.setAttribute("stroke-dasharray",len);path.setAttribute("stroke-dashoffset",len);path.animate([{strokeDashoffset:len},{strokeDashoffset:0}],{duration:900,easing:"cubic-bezier(.55,0,.25,1)",fill:"both"})}catch(err){}})
-    });
-    defs.append(mask);
-    const group=svgNode("g",{"clip-path":"url(#"+id+"-clip)","mask":"url(#"+id+"-mask)"});
-    group.append(svgNode("rect",{x:0,y:0,width:w,height:h,fill:"#292a2d",opacity:.30}),svgNode("rect",{x:0,y:0,width:w,height:h,fill:"url(#atlasGraphitePattern)",opacity:.86}));
-    el.coverLayer.append(group)
+  [el.coverLayer,el.labelLayer,el.coverPreview].forEach(svg=>{
+    svg.setAttribute("viewBox","0 0 "+w+" "+h);
+    Object.assign(svg.style,{left:box.left+"px",top:box.top+"px",width:w+"px",height:h+"px"})
   });
+  el.coverLayer.innerHTML="";
+  el.coverLayer.style.opacity="1";
+  const covers=(data||shared)?.covers||[];
+  if(covers.length){
+    const defs=svgNode("defs");
+    const pattern=svgNode("pattern",{id:"atlasGraphitePattern",patternUnits:"userSpaceOnUse",width:34,height:34});
+    pattern.append(
+      svgNode("path",{d:"M-5 31 L30 -4 M5 39 L40 4 M-12 17 L14 -9 M17 43 L43 17",fill:"none",stroke:"#151515","stroke-width":3.2,opacity:.78}),
+      svgNode("path",{d:"M-4 3 L31 38 M7 -8 L42 27 M-9 22 L4 35",fill:"none",stroke:"#d9d1c3","stroke-width":1.8,opacity:.72}),
+      svgNode("path",{d:"M2 12 l7 -5 M21 26 l5 -8 M12 32 l4 -6 M27 7 l5 -3",fill:"none",stroke:"#0f1011","stroke-width":2.1,opacity:.66}),
+      svgNode("path",{d:"M-2 14 Q6 7 12 14 T27 13 M4 30 Q13 22 19 29",fill:"none",stroke:"#c7bca9","stroke-width":1.1,opacity:.44})
+    );
+    defs.append(pattern);
+    const mask=svgNode("mask",{id:"atlasCoverUnionMask",maskUnits:"userSpaceOnUse",x:0,y:0,width:w,height:h});
+    mask.append(svgNode("rect",{x:0,y:0,width:w,height:h,fill:"black"}));
+    covers.forEach(c=>{
+      const d=coverGeometry(c);if(!d)return;
+      mask.append(coverPathNode(c,d,Math.max(8,minDim*(c.width||brushSize/100))))
+    });
+    // All brush and polygon shapes share one mask. Their overlap is a union, not stacked opacity.
+    covers.forEach(c=>(c.erasures||[]).forEach(e=>{
+      const pts=e.points.map(p=>({x:p[0]*w,y:p[1]*h}));if(pts.length<2)return;
+      const path=svgNode("path",{d:"M "+pts.map(p=>p.x+" "+p.y).join(" L "),fill:"none",stroke:"black","stroke-width":Math.max(8,minDim*e.width),"stroke-linecap":"round","stroke-linejoin":"round"});
+      mask.append(path);
+    }));
+    defs.append(mask);el.coverLayer.append(defs);
+    const group=svgNode("g",{mask:"url(#atlasCoverUnionMask)"});
+    // Darken more strongly, then lay down irregular crossed graphite/chalk-like marks.
+    group.append(
+      svgNode("rect",{x:0,y:0,width:w,height:h,fill:"#202023",opacity:.82}),
+      svgNode("rect",{x:0,y:0,width:w,height:h,fill:"url(#atlasGraphitePattern)",opacity:.98})
+    );
+    el.coverLayer.append(group);
+    if(animateEraseId){
+      const erasure= covers.flatMap(c=>c.erasures||[]).find(e=>e.id===animateEraseId);
+      if(erasure){
+        requestAnimationFrame(()=>{
+          const overlay=el.coverLayer.querySelector("g");
+          if(!overlay)return;
+          // Fade the newly revealed stroke region with a soft eraser-like finish.
+          overlay.animate([{opacity:1,filter:"blur(0px)"},{opacity:.94,filter:"blur(.25px)"},{opacity:1,filter:"blur(0px)"}],{duration:850,easing:"ease-out"})
+        })
+      }
+    }
+  }
+  el.labelLayer.innerHTML="";
   (data||shared)?.mapLabels?.forEach(l=>{
     const t=svgNode("text",{x:l.x*w,y:l.y*h,fill:l.color,"font-size":l.size,"font-family":"Georgia, 'Times New Roman', serif","font-weight":"600","letter-spacing":"2","text-anchor":l.align,"dominant-baseline":"middle",stroke:"#151719","stroke-width":3,"paint-order":"stroke","stroke-linejoin":"round","data-map-label":l.id,"pointer-events":editMode?"visiblePainted":"none"});
     if(editMode)t.style.cursor="move";
-    t.textContent=l.text;el.coverLayer.append(t)
+    t.textContent=l.text;el.labelLayer.append(t)
   });
   el.coverPreview.innerHTML="";
   animateEraseId=""
+}
+function animateRevealAll(id){
+  if(!el.coverLayer||!id||id===lastRevealAllId)return;
+  lastRevealAllId=id;
+  el.coverLayer.style.transition="opacity 1.15s cubic-bezier(.55,0,.25,1), filter 1.15s ease";
+  requestAnimationFrame(()=>{el.coverLayer.style.opacity="0";el.coverLayer.style.filter="blur(5px)"});
+  setTimeout(()=>{
+    if(data?.coverRevealEvent?.id===id||!data?.covers?.length){
+      el.coverLayer.style.transition="";
+      el.coverLayer.style.opacity="1";
+      el.coverLayer.style.filter="";
+    }
+  },1250)
+}
+function revealAllCovers(){
+  if(!editMode||!(data.covers||[]).length){say("Não há áreas cobertas para revelar.");return}
+  checkpointDrawing();
+  const id=newId();
+  data.coverRevealEvent={id};
+  animateRevealAll(id);
+  commitGM("Revelando todas as áreas cobertas...");
+  setTimeout(()=>{
+    if(data?.coverRevealEvent?.id!==id)return;
+    data.covers=[];data.coverRevealEvent=null;animateEraseId="";
+    commitGM("Toda a cobertura foi removida.")
+  },1180)
 }
 function pathForPreview(tool,points){
   if(!points?.length)return "";
   const pts=points.map(p=>({x:p[0]*box.w,y:p[1]*box.h}));
   if(tool==="brush"||tool==="eraser")return "M "+pts.map(p=>p.x+" "+p.y).join(" L ");
-  if(tool==="rect"&&pts.length>=2){const a=pts[0],b=pts[1],l=Math.min(a.x,b.x),r=Math.max(a.x,b.x),t=Math.min(a.y,b.y),bt=Math.max(a.y,b.y);return "M "+l+" "+t+" L "+r+" "+t+" L "+r+" "+bt+" L "+l+" "+bt+" Z"}
-  if(tool==="ellipse"&&pts.length>=2){const a=pts[0],b=pts[1],cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,rx=Math.max(1,Math.abs(b.x-a.x)/2),ry=Math.max(1,Math.abs(b.y-a.y)/2);return "M "+(cx-rx)+" "+cy+" A "+rx+" "+ry+" 0 1 0 "+(cx+rx)+" "+cy+" A "+rx+" "+ry+" 0 1 0 "+(cx-rx)+" "+cy+" Z"}
   if(tool==="polygon"&&pts.length>=2)return "M "+pts.map(p=>p.x+" "+p.y).join(" L ");
   return ""
 }
 function renderDrawingPreview(points,tool=drawingTool){
   el.coverPreview.innerHTML="";const d=pathForPreview(tool,points);if(!d)return;
   const minDim=Math.min(box.w,box.h);
-  const path=svgNode("path",{d,fill:(tool==="brush"||tool==="eraser"||tool==="polygon")?"none":"#565b60",stroke:tool==="eraser"?"#d5c18d":"#d9d1c3","stroke-width":tool==="brush"?Math.max(10,minDim*.03):tool==="eraser"?Math.max(8,minDim*.045):2.5,"stroke-linecap":"round","stroke-linejoin":"round",opacity:.55});
-  if(tool==="polygon"&&polygonPoints.length>=3)path.setAttribute("fill","#52585d");
+  const width=tool==="brush"?minDim*(brushSize/100):tool==="eraser"?minDim*(eraserSize/100):2.5;
+  const path=svgNode("path",{d,fill:"none",stroke:tool==="eraser"?"#d5c18d":"#d9d1c3","stroke-width":width,"stroke-linecap":"round","stroke-linejoin":"round",opacity:.72});
   el.coverPreview.append(path)
 }
 function checkpointDrawing(){drawingHistory.push(JSON.stringify({covers:data.covers||[],mapLabels:data.mapLabels||[]}));if(drawingHistory.length>50)drawingHistory.shift();drawingFuture=[]}
@@ -279,13 +332,13 @@ function finishDrawing(){
   if(s.tool==="eraser"){
     if(s.points.length<2)return;
     if(!(data.covers||[]).length){say("Ainda não há áreas cobertas para revelar.");return}
-    checkpointDrawing();const er={id:newId(),points:s.points,width:.045};
+    checkpointDrawing();const er={id:newId(),points:s.points,width:eraserSize/100};
     data.covers.forEach(c=>{c.erasures=Array.isArray(c.erasures)?c.erasures:[];c.erasures.push(er)});
     animateEraseId=er.id;commitGM("Trecho revelado com a borracha.")
   }else{
     if(s.tool==="brush"&&s.points.length<2){const p=s.points[0];s.points.push([clamp(p[0]+.0005,0,1),p[1]])}
     if(s.tool!=="brush"&&s.points.length<2)return;checkpointDrawing();
-    data.covers.push(cleanCover({id:newId(),kind:s.tool,points:s.points,width:.03,erasures:[]}));drawingTool="select";el.area.classList.remove("drawing");commitGM("Área coberta com grafite.")
+    data.covers.push(cleanCover({id:newId(),kind:s.tool,points:s.points,width:s.tool==="brush"?brushSize/100:.03,erasures:[]}));drawingTool="select";el.area.classList.remove("drawing");commitGM("Área coberta com grafite.")
   }
 }
 function drawingPointerDown(e){
@@ -319,14 +372,26 @@ function drawingPointerMove(e){
 }
 function appendDrawingTools(){
   const h=document.createElement("div");h.className="atlas-section-title";h.textContent="Cobertura e títulos";el.content.append(h);
-  const hint=document.createElement("div");hint.className="atlas-hint";hint.textContent=drawingTool==="polygon"?"Clique para marcar os vértices; dê dois cliques ou pressione Enter para fechar.":drawingTool==="eraser"?"Arraste sobre o grafite para revelar o mapa.":drawingTool==="label"?"Clique no mapa para inserir um título.":drawingTool==="select"?"Escolha uma ferramenta para desenhar sobre o mapa.":"Arraste sobre o mapa para criar uma área de cobertura.";el.content.append(hint);
+  const hint=document.createElement("div");hint.className="atlas-hint";hint.textContent=drawingTool==="polygon"?"Clique para marcar os vértices; dê dois cliques ou pressione Enter para fechar.":drawingTool==="eraser"?"Arraste sobre o grafite para revelar o mapa.":drawingTool==="label"?"Clique no mapa para inserir um título.":drawingTool==="select"?"Escolha uma ferramenta para desenhar sobre o mapa.":drawingTool==="brush"?"Arraste para selecionar livremente uma região; ajuste o tamanho do traço.":"Arraste sobre o mapa para criar uma área de cobertura.";el.content.append(hint);
   const grid=document.createElement("div");grid.className="atlas-tools";
-  [["select","Mover"],["brush","Pincel"],["rect","Retângulo"],["ellipse","Elipse"],["polygon","Polígono"],["eraser","Borracha"],["label","Título"]].forEach(([tool,label])=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.classList.toggle("active",drawingTool===tool);b.addEventListener("click",()=>setDrawingTool(tool));grid.append(b)});
+  [["select","Mover"],["brush","Pincel"],["polygon","Polígono"],["eraser","Borracha"],["label","Título"]].forEach(([tool,label])=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.classList.toggle("active",drawingTool===tool);b.addEventListener("click",()=>setDrawingTool(tool));grid.append(b)});
   el.content.append(grid);
+  const addSizeControl=(name,value,onValue)=>{
+    const wrap=document.createElement("div"),lab=document.createElement("label"),row=document.createElement("div"),range=document.createElement("input"),read=document.createElement("span");
+    lab.textContent=name;row.className="atlas-size-row";range.type="range";range.min="1";range.max="12";range.step="1";range.value=String(value);
+    read.className="atlas-size-value";read.textContent=value+"%";
+    range.addEventListener("input",()=>{const next=+range.value;read.textContent=next+"%";onValue(next)});
+    row.append(range,read);wrap.append(lab,row);el.content.append(wrap)
+  };
+  if(drawingTool==="brush")addSizeControl("Tamanho do pincel",brushSize,n=>{brushSize=n});
+  if(drawingTool==="eraser")addSizeControl("Tamanho da borracha",eraserSize,n=>{eraserSize=n});
   const actions=document.createElement("div");actions.className="atlas-actions";
   const undo=document.createElement("button");undo.type="button";undo.textContent="↶ Desfazer";undo.disabled=!drawingHistory.length;undo.addEventListener("click",undoDrawing);
   const redo=document.createElement("button");redo.type="button";redo.textContent="↷ Refazer";redo.disabled=!drawingFuture.length;redo.addEventListener("click",redoDrawing);
-  actions.append(undo,redo);el.content.append(actions)
+  actions.append(undo,redo);el.content.append(actions);
+  if((data.covers||[]).length){
+    const reveal=document.createElement("button");reveal.type="button";reveal.className="danger";reveal.style.width="100%";reveal.textContent="⌫ Revelar tudo";reveal.title="Apagar toda a cobertura com animação";reveal.addEventListener("click",revealAllCovers);el.content.append(reveal)
+  }
 }
 function appendLabelsEditor(){
   const h=document.createElement("div");h.className="atlas-section-title";h.textContent="Títulos no mapa";el.content.append(h);
@@ -500,7 +565,9 @@ OBR.onReady(async()=>{
         const known=new Set((previous?.covers||[]).flatMap(c=>(c.erasures||[]).map(e=>e.id)));
         const added=(shared.covers||[]).flatMap(c=>c.erasures||[]).find(e=>e.id&&!known.has(e.id));
         if(added)animateEraseId=added.id;
-        data=shared;render()
+        const revealId=shared.coverRevealEvent?.id||"";
+        data=shared;render();
+        if(revealId&&revealId!==lastRevealAllId)animateRevealAll(revealId)
       }
     });
     let meta={},roomMeta={};
