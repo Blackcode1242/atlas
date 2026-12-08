@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atlas</title>
+<style>
+:root{color-scheme:dark;--bg:#171622;--panel:#242231;--panel2:#302d40;--line:#454153;--ink:#f4eee4;--muted:#b4adbd;--gold:#e4bb78;--red:#c96862;--green:#729a79}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,sans-serif}
+button,input,select,textarea{font:inherit}button{border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:8px;padding:8px 11px;cursor:pointer}button:hover{filter:brightness(1.16)}button.primary{background:#75583b;border-color:#aa865a}button.danger{background:#633b40}button:disabled{opacity:.45;cursor:not-allowed}
+input,select,textarea{width:100%;background:#181721;color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:8px}textarea{resize:vertical;min-height:76px}
+label{display:block;color:var(--muted);font-size:12px;margin:10px 0 4px}
+#app{height:100%;display:flex;flex-direction:column}.topbar{height:48px;flex:none;display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid #353242;background:#201e2b}.brand{font-weight:800;letter-spacing:.08em;font-size:16px;color:var(--gold)}.role{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);border:1px solid var(--line);padding:3px 7px;border-radius:20px}.spacer{flex:1}.small{font-size:11px;color:var(--muted)}
+#gmTools{padding:10px 12px;background:#211f2b;border-bottom:1px solid #353242;display:grid;grid-template-columns:minmax(160px,1.2fr) minmax(220px,2fr) minmax(150px,1fr) minmax(130px,1fr);gap:9px;align-items:end}#gmTools label{margin:0 0 4px} .field-buttons{display:flex;gap:5px}.field-buttons button{white-space:nowrap}
+#layout{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0}.stage-wrap{min-width:0;min-height:0;padding:12px;background:#13121a;display:flex;flex-direction:column;gap:8px}.stage-toolbar{display:flex;align-items:center;gap:8px;min-height:34px}.stage-toolbar strong{font-size:13px}.stage-toolbar .small{margin-left:auto}
+#mapViewport{position:relative;flex:1;min-height:180px;overflow:hidden;border:1px solid #51475a;border-radius:12px;background:radial-gradient(ellipse at center,#302a36,#14131a 75%);display:flex;align-items:center;justify-content:center;perspective:1000px}
+#mapImg{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;filter:drop-shadow(0 14px 24px #0009);user-select:none;pointer-events:none}
+#mapPlaceholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:26px;color:#b7acba}
+#pinsLayer{position:absolute;inset:0;pointer-events:none}.pin,.group-marker{position:absolute;left:0;top:0;transform:translate(-50%,-82%);pointer-events:auto;border:0;padding:0;background:transparent;filter:drop-shadow(0 3px 5px #000b);z-index:2}.pin{font-size:28px;line-height:1;cursor:pointer;animation:pinBob 2.4s ease-in-out infinite}.pin:hover{scale:1.18}.pin.unknown{filter:grayscale(.55) drop-shadow(0 3px 5px #000b)}.pin.hidden-gm{opacity:.65;filter:grayscale(1) drop-shadow(0 3px 5px #000b)}.pin.selected{scale:1.24}.pin::after{content:"";position:absolute;width:8px;height:8px;border-radius:50%;background:#f2c779;left:50%;top:70%;transform:translate(-50%,-50%);box-shadow:0 0 12px #ffd98c}
+.group-marker{width:42px;height:42px;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #f3d7a0;background:#5a4265;display:flex;align-items:center;justify-content:center;font-size:22px;cursor:grab;touch-action:none;z-index:5;animation:markerPulse 2s ease-in-out infinite}.group-marker img{width:100%;height:100%;object-fit:cover;border-radius:50%}.group-marker.dragging{cursor:grabbing;animation:none;scale:1.12}
+@keyframes pinBob{0%,100%{margin-top:0}50%{margin-top:-5px}}@keyframes markerPulse{0%,100%{box-shadow:0 0 0 0 #e5bd7860}50%{box-shadow:0 0 0 8px #e5bd7800}}
+#mapViewport.open-fold{animation:unfold .85s cubic-bezier(.2,.8,.2,1)}#mapViewport.open-slide{animation:rollin .8s cubic-bezier(.2,.8,.2,1)}#mapViewport.open-fade{animation:reveal .75s ease-out}
+@keyframes unfold{0%{clip-path:inset(48% 0 48% 0);transform:rotateX(-16deg) scale(.96);opacity:.3}100%{clip-path:inset(0);transform:rotateX(0) scale(1);opacity:1}}
+@keyframes rollin{0%{transform:translateY(-38px) rotateX(12deg) scaleY(.8);opacity:0;filter:blur(5px)}100%{transform:translateY(0) rotateX(0) scaleY(1);opacity:1;filter:blur(0)}}
+@keyframes reveal{0%{transform:scale(.92);opacity:0;filter:blur(8px)}100%{transform:scale(1);opacity:1;filter:blur(0)}}
+#sidePanel{border-left:1px solid #353242;background:var(--panel);min-height:0;overflow:auto;padding:12px}.panel-head{display:flex;align-items:center;gap:8px;margin:0 0 9px}.panel-head h2{font-size:14px;margin:0;flex:1}.pin-list{display:flex;flex-direction:column;gap:5px}.pin-row{display:flex;align-items:center;gap:7px;width:100%;text-align:left;padding:7px 8px}.pin-row .dot{font-size:17px}.pin-row .pin-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pin-row .state{font-size:10px;color:var(--muted)}.pin-row.sel{border-color:var(--gold);background:#3a3340}
+#pinEditor{border-top:1px solid var(--line);margin-top:12px;padding-top:9px}.pill{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:2px 7px;font-size:10px;color:var(--muted)}
+#notice{padding:7px 10px;border:1px solid #51475a;border-radius:8px;color:var(--muted);font-size:11px}.empty{color:var(--muted);padding:12px 4px;font-size:12px}.status{font-size:11px;color:#a9c795;min-height:15px}.hidden{display:none!important}
+@media(max-width:760px){#gmTools{grid-template-columns:1fr 1fr}#layout{grid-template-columns:minmax(0,1fr) 230px}.stage-wrap{padding:7px}#sidePanel{padding:8px}}
+@media(max-width:560px){#layout{grid-template-columns:1fr;grid-template-rows:minmax(260px,1fr) minmax(180px,38vh)}#sidePanel{border-left:0;border-top:1px solid #353242}.stage-wrap{min-height:0}#gmTools{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar"><span class="brand">ATLAS</span><span id="roleBadge" class="role">conectando</span><span id="mapTitleTop" class="small"></span><span class="spacer"></span><button id="soundButton" class="hidden" type="button" title="Ativar som">🔊 Ativar som</button></header>
+  <section id="gmTools" class="hidden">
+    <div><label for="titleInput">Nome do mapa</label><input id="titleInput" maxlength="80" placeholder="Ex.: Vale das Brumas"></div>
+    <div><label>Imagem do mapa</label><div class="field-buttons"><button id="chooseMap" type="button">Biblioteca Owlbear</button><button id="uploadMap" type="button">Enviar imagem</button><input id="mapFile" type="file" accept="image/*" class="hidden"></div></div>
+    <div><label for="animationSelect">Abertura do mapa</label><select id="animationSelect"><option value="fold">Desdobrar</option><option value="slide">Desenrolar</option><option value="fade">Revelar</option></select></div>
+    <div><label>Marcador do grupo</label><div class="field-buttons"><button id="chooseMarker" type="button">Escolher imagem</button><button id="clearMarker" type="button" title="Usar marcador padrão">↺</button></div></div>
+  </section>
+  <main id="layout">
+    <section class="stage-wrap">
+      <div class="stage-toolbar"><button id="addPin" class="primary hidden" type="button">＋ Colocar pin</button><button id="cancelPin" class="hidden" type="button">Cancelar</button><strong id="stageHint">Mapa compartilhado</strong><span id="liveStatus" class="small"></span></div>
+      <div id="mapViewport" class="open-fold">
+        <div id="mapPlaceholder">O mestre ainda não escolheu um mapa.</div>
+        <img id="mapImg" alt="" class="hidden">
+        <div id="pinsLayer"></div>
+        <button id="groupMarker" class="group-marker" type="button" aria-label="Mover marcador do grupo">⌖</button>
+      </div>
+      <div id="notice">Pins e posição do grupo são compartilhados com a sala.</div>
+    </section>
+    <aside id="sidePanel">
+      <div class="panel-head"><h2 id="panelTitle">Lugares</h2><span id="pinCount" class="pill"></span></div>
+      <div id="pinList" class="pin-list"></div>
+      <div id="pinEditor"></div>
+    </aside>
+  </main>
+</div>
+<script type="module">
+import OBR, { buildImageUpload } from "https://esm.sh/@owlbear-rodeo/sdk@3";
+
+const KEY = "com.atlas/exploration";
+const GM_PREFIX = "atlas:gm:v1:";
+const UNKNOWN_TEXT = "Você não conhece este ambiente ainda.";
+const $ = s => document.querySelector(s);
+const refs = {
+  badge:$("#roleBadge"), tools:$("#gmTools"), title:$("#titleInput"), anim:$("#animationSelect"),
+  viewport:$("#mapViewport"), image:$("#mapImg"), placeholder:$("#mapPlaceholder"),
+  pins:$("#pinsLayer"), marker:$("#groupMarker"), list:$("#pinList"), editor:$("#pinEditor"),
+  count:$("#pinCount"), topTitle:$("#mapTitleTop"), status:$("#liveStatus"), add:$("#addPin"),
+  cancel:$("#cancelPin"), hint:$("#stageHint"), sound:$("#soundButton")
+};
+let isGM=false, roomId="", gmData=null, sharedData=null, selectedPin="", addingPin=false, dragging=false, writeTimer=0;
+
+function emptyData(){return {version:1,title:"",mapUrl:"",animation:"fold",marker:{url:"",x:.5,y:.55},pins:[]};}
+function cleanPin(p){
+  return {id:String(p.id||newId()),x:clamp(+p.x||0,0,1),y:clamp(+p.y||0,0,1),title:String(p.title||"Novo lugar"),
+    visibility:["hidden","unknown","revealed"].includes(p.visibility)?p.visibility:"hidden",
+    description:String(p.description||""),gmNotes:String(p.gmNotes||"")};
+}
+function normalizeData(d){
+  const x=Object.assign(emptyData(),d||{});
+  x.title=String(x.title||""); x.mapUrl=validImageUrl(x.mapUrl); x.animation=["fold","slide","fade"].includes(x.animation)?x.animation:"fold";
+  x.marker=Object.assign({url:"",x:.5,y:.55},x.marker||{}); x.marker.url=validImageUrl(x.marker.url);
+  x.marker.x=clamp(+x.marker.x||.5,0,1); x.marker.y=clamp(+x.marker.y||.55,0,1);
+  x.pins=Array.isArray(x.pins)?x.pins.map(cleanPin):[];
+  return x;
+}
+function publicView(d){
+  return {version:1,title:d.title,mapUrl:d.mapUrl,animation:d.animation,
+    marker:{url:d.marker.url,x:d.marker.x,y:d.marker.y},
+    pins:d.pins.filter(p=>p.visibility!=="hidden").map(p=>({
+      id:p.id,x:p.x,y:p.y,title:p.title,visibility:p.visibility,
+      description:p.visibility==="revealed"?p.description:""
+    }))};
+}
+function fromPublic(d){
+  const x=normalizeData(d);
+  x.pins=x.pins.map(p=>cleanPin(p));
+  return x;
+}
+function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+function clamp(n,min,max){return Math.max(min,Math.min(max,n));}
+function validImageUrl(url){return typeof url==="string"&&/^https?:\/\//i.test(url)?url:"";}
+function say(msg){refs.status.textContent=msg;clearTimeout(say.timer);say.timer=setTimeout(()=>refs.status.textContent="",2600);}
+function localKey(){return GM_PREFIX+roomId;}
+function saveLocal(){try{localStorage.setItem(localKey(),JSON.stringify(gmData));}catch(e){say("Não consegui salvar a configuração neste navegador.");}}
+function readLocal(){try{const v=localStorage.getItem(localKey());return v?normalizeData(JSON.parse(v)):null;}catch(e){return null;}}
+function roomSize(obj){return new Blob([JSON.stringify(obj)]).size;}
+async function publish(){
+  if(!isGM||!gmData)return;
+  const publicData=publicView(gmData);
+  try{
+    const current=await OBR.room.getMetadata();
+    const others=Object.assign({},current);delete others[KEY];
+    if(roomSize(others)+roomSize(publicData)>15000){say("A sala está quase cheia; encurte descrições ou reduza pins.");}
+    await OBR.room.setMetadata({[KEY]:publicData});
+    sharedData=publicData;
+  }catch(e){console.error(e);say("Não consegui sincronizar os dados da sala.");}
+}
+function commitGM(message){
+  gmData=normalizeData(gmData);saveLocal();publish();renderAll();
+  if(message)say(message);
+}
+function rectOnMap(){
+  const vr=refs.viewport.getBoundingClientRect(), ir=refs.image.getBoundingClientRect();
+  if(!refs.image.classList.contains("hidden")&&ir.width>0&&ir.height>0)
+    return {left:ir.left,top:ir.top,width:ir.width,height:ir.height};
+  return {left:vr.left,top:vr.top,width:vr.width,height:vr.height};
+}
+function pixelPoint(p){
+  const vr=refs.viewport.getBoundingClientRect(),r=rectOnMap();
+  return {left:r.left-vr.left+p.x*r.width,top:r.top-vr.top+p.y*r.height};
+}
+function renderMap(){
+  const data=isGM?gmData:sharedData;
+  const d=data||emptyData();
+  refs.topTitle.textContent=d.title?("· "+d.title):"";
+  refs.placeholder.classList.toggle("hidden",!!d.mapUrl);
+  refs.image.classList.toggle("hidden",!d.mapUrl);
+  if(refs.image.src!==d.mapUrl)refs.image.src=d.mapUrl||"";
+  refs.marker.innerHTML="";
+  if(d.marker.url){const img=document.createElement("img");img.src=d.marker.url;img.alt="";refs.marker.append(img);}
+  else refs.marker.textContent="⌖";
+  const m=pixelPoint(d.marker);
+  refs.marker.style.left=m.left+"px";refs.marker.style.top=m.top+"px";
+  refs.marker.classList.toggle("hidden",!d.mapUrl);
+  refs.pins.innerHTML="";
+  const pins=(d.pins||[]).filter(p=>isGM||p.visibility!=="hidden");
+  refs.count.textContent=String(pins.length);
+  pins.forEach(p=>{
+    const b=document.createElement("button");
+    b.type="button";b.className="pin "+(p.visibility==="unknown"?"unknown ":"")+(p.visibility==="hidden"?"hidden-gm ":"")+(selectedPin===p.id?"selected":"");
+    b.textContent="📍";b.title=p.title||"Lugar";b.setAttribute("aria-label",p.title||"Lugar");
+    const pt=pixelPoint(p);b.style.left=pt.left+"px";b.style.top=pt.top+"px";
+    b.addEventListener("click",e=>{e.stopPropagation();selectedPin=p.id;renderAll();});
+    refs.pins.append(b);
+  });
+  refs.hint.textContent=addingPin?"Clique no mapa para colocar um pin":(isGM?"Pré-visualização do mapa":"Toque em um pin para ver o local");
+}
+function stateLabel(v){return v==="hidden"?"Oculto":v==="unknown"?"Visível · desconhecido":"Revelado";}
+function renderList(){
+  refs.list.innerHTML="";
+  const data=isGM?gmData:sharedData;
+  const pins=(data?.pins||[]).filter(p=>isGM||p.visibility!=="hidden");
+  if(!pins.length){const d=document.createElement("div");d.className="empty";d.textContent=isGM?"Adicione um pin e clique no mapa para posicioná-lo.":"Nenhum lugar revelado ainda.";refs.list.append(d);}
+  pins.forEach(p=>{
+    const b=document.createElement("button");b.type="button";b.className="pin-row"+(selectedPin===p.id?" sel":"");
+    const dot=document.createElement("span");dot.className="dot";dot.textContent=p.visibility==="hidden"?"◉":p.visibility==="revealed"?"📍":"❔";
+    const name=document.createElement("span");name.className="pin-name";name.textContent=p.title||"Lugar sem nome";
+    const state=document.createElement("span");state.className="state";state.textContent=stateLabel(p.visibility);
+    b.append(dot,name,state);b.addEventListener("click",()=>{selectedPin=p.id;renderAll();});refs.list.append(b);
+  });
+}
+function renderEditor(){
+  refs.editor.innerHTML="";
+  const data=isGM?gmData:sharedData;const p=(data?.pins||[]).find(x=>x.id===selectedPin);
+  if(!p){
+    if(!isGM&&data?.mapUrl){refs.editor.innerHTML="<div class='empty'>Escolha um pin no mapa para abrir as informações do lugar.</div>";}
+    else if(!isGM&&!data?.mapUrl){refs.editor.innerHTML="<div class='empty'>O mapa aparecerá aqui quando o mestre o configurar.</div>";}
+    return;
+  }
+  const h=document.createElement("div");h.className="panel-head";const title=document.createElement("h2");title.textContent=isGM?"Editar lugar":p.title;h.append(title);refs.editor.append(h);
+  if(isGM){
+    const name=document.createElement("input");name.maxLength=80;name.value=p.title;name.setAttribute("aria-label","Nome do lugar");
+    name.addEventListener("change",()=>{p.title=name.value.trim()||"Lugar";commitGM("Lugar salvo.");});field(refs.editor,"Nome do lugar",name);
+    const state=document.createElement("select");
+    [["hidden","Oculto para jogadores"],["unknown","Visível · mostrar descrição básica"],["revealed","Revelado · mostrar informações"]].forEach(o=>{const op=document.createElement("option");op.value=o[0];op.textContent=o[1];state.append(op);});
+    state.value=p.visibility;state.addEventListener("change",()=>{p.visibility=state.value;commitGM("Visibilidade atualizada.");});field(refs.editor,"Visibilidade",state);
+    const desc=document.createElement("textarea");desc.maxLength=1200;desc.value=p.description;desc.placeholder="Informações que os jogadores verão após a revelação.";desc.addEventListener("change",()=>{p.description=desc.value;commitGM("Informações salvas.");});field(refs.editor,"Informações do lugar",desc);
+    const notes=document.createElement("textarea");notes.maxLength=1200;notes.value=p.gmNotes;notes.placeholder="Anotações privadas do mestre.";notes.addEventListener("change",()=>{p.gmNotes=notes.value;commitGM("Anotação privada salva.");});field(refs.editor,"Notas privadas do mestre",notes);
+    const del=document.createElement("button");del.type="button";del.className="danger";del.textContent="Remover pin";del.addEventListener("click",()=>{gmData.pins=gmData.pins.filter(x=>x.id!==p.id);selectedPin="";commitGM("Pin removido.");});refs.editor.append(del);
+  }else{
+    const desc=document.createElement("div");desc.className="empty";desc.textContent=p.visibility==="revealed"?(p.description||"Nenhuma informação foi adicionada.") : UNKNOWN_TEXT;refs.editor.append(desc);
+  }
+}
+function field(parent,labelText,control){const wrap=document.createElement("div");const label=document.createElement("label");label.textContent=labelText;wrap.append(label,control);parent.append(wrap);}
+function renderAll(){renderMap();renderList();renderEditor();}
+function mapPoint(clientX,clientY){
+  const r=rectOnMap();return {x:clamp((clientX-r.left)/r.width,0,1),y:clamp((clientY-r.top)/r.height,0,1)};
+}
+function replayOpening(){
+  const type=(isGM?gmData:sharedData)?.animation||"fold";
+  refs.viewport.classList.remove("open-fold","open-slide","open-fade");
+  void refs.viewport.offsetWidth;
+  refs.viewport.classList.add("open-"+type);
+  playPaperSound();
+}
+function playPaperSound(){
+  try{
+    const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
+    const ctx=new Ctx(),len=Math.floor(ctx.sampleRate*.48),buf=ctx.createBuffer(1,len,ctx.sampleRate),data=buf.getChannelData(0);
+    for(let i=0;i<len;i++){const fade=1-i/len;data[i]=(Math.random()*2-1)*fade*(.22+.78*Math.random());}
+    const src=ctx.createBufferSource();src.buffer=buf;
+    const filter=ctx.createBiquadFilter();filter.type="lowpass";filter.frequency.value=2400;filter.Q.value=.7;
+    const gain=ctx.createGain();gain.gain.setValueAtTime(.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.17,ctx.currentTime+.035);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.46);
+    src.connect(filter);filter.connect(gain);gain.connect(ctx.destination);src.start();src.stop(ctx.currentTime+.5);
+    setTimeout(()=>ctx.close().catch(()=>{}),800);refs.sound.classList.add("hidden");
+  }catch(e){refs.sound.classList.remove("hidden");}
+}
+refs.sound.addEventListener("click",()=>{playPaperSound();refs.sound.classList.add("hidden");});
+refs.viewport.addEventListener("click",e=>{
+  if(!isGM||!addingPin)return;
+  const pos=mapPoint(e.clientX,e.clientY);
+  const p=cleanPin({id:newId(),x:pos.x,y:pos.y,title:"Novo lugar",visibility:"hidden"});
+  gmData.pins.push(p);selectedPin=p.id;addingPin=false;refs.add.classList.remove("hidden");refs.cancel.classList.add("hidden");commitGM("Pin colocado.");
+});
+refs.add.addEventListener("click",()=>{addingPin=true;refs.add.classList.add("hidden");refs.cancel.classList.remove("hidden");renderMap();});
+refs.cancel.addEventListener("click",()=>{addingPin=false;refs.add.classList.remove("hidden");refs.cancel.classList.add("hidden");renderMap();});
+refs.title.addEventListener("change",()=>{gmData.title=refs.title.value.trim();commitGM("Mapa salvo.");});
+refs.anim.addEventListener("change",()=>{gmData.animation=refs.anim.value;commitGM("Animação de abertura salva.");replayOpening();});
+async function chooseImage(){
+  try{
+    const result=await OBR.assets.downloadImages(false);
+    const images=Array.isArray(result)?result:[result];
+    const chosen=images.find(x=>x?.image?.url||x?.url);
+    const url=chosen?.image?.url||chosen?.url||"";
+    if(url)return url;
+  }catch(e){console.error(e);}
+  say("Não consegui abrir a biblioteca do Owlbear.");return "";
+}
+$("#chooseMap").addEventListener("click",async()=>{const url=await chooseImage();if(url){gmData.mapUrl=url;refs.title.value=gmData.title;commitGM("Mapa escolhido.");replayOpening();}});
+$("#chooseMarker").addEventListener("click",async()=>{const url=await chooseImage();if(url){gmData.marker.url=url;commitGM("Imagem do marcador atualizada.");}});
+$("#clearMarker").addEventListener("click",()=>{gmData.marker.url="";commitGM("Marcador padrão ativado.");});
+$("#uploadMap").addEventListener("click",()=>$("#mapFile").click());
+$("#mapFile").addEventListener("change",async e=>{
+  const file=e.target.files?.[0];e.target.value="";if(!file)return;
+  try{await OBR.assets.uploadImages([buildImageUpload(file).build()]);say("Imagem enviada à biblioteca. Agora escolha-a em “Biblioteca Owlbear”.");}
+  catch(err){console.error(err);say("Não consegui enviar a imagem.");}
+});
+function drawMarker(x,y){
+  const data=isGM?gmData:sharedData;if(!data)return;
+  data.marker.x=x;data.marker.y=y;
+  const pt=pixelPoint(data.marker);refs.marker.style.left=pt.left+"px";refs.marker.style.top=pt.top+"px";
+}
+function queueMarkerSync(){
+  clearTimeout(writeTimer);
+  writeTimer=setTimeout(async()=>{
+    const data=isGM?gmData:sharedData;if(!data)return;
+    if(isGM){saveLocal();await publish();}
+    else{
+      try{const meta=await OBR.room.getMetadata();const existing=fromPublic(meta[KEY]||sharedData);existing.marker.x=data.marker.x;existing.marker.y=data.marker.y;await OBR.room.setMetadata({[KEY]:publicView(existing)});}
+      catch(e){console.error(e);say("Não consegui sincronizar o marcador.");}
+    }
+  },160);
+}
+refs.marker.addEventListener("pointerdown",e=>{if(!refs.marker.classList.contains("hidden")){e.preventDefault();dragging=true;refs.marker.classList.add("dragging");refs.marker.setPointerCapture(e.pointerId);}});
+refs.marker.addEventListener("pointermove",e=>{if(!dragging)return;const p=mapPoint(e.clientX,e.clientY);drawMarker(p.x,p.y);queueMarkerSync();});
+function endDrag(){if(!dragging)return;dragging=false;refs.marker.classList.remove("dragging");queueMarkerSync();say("Posição do grupo atualizada.");}
+refs.marker.addEventListener("pointerup",endDrag);refs.marker.addEventListener("pointercancel",endDrag);
+window.addEventListener("resize",renderMap);
+
+OBR.onReady(async()=>{
+  try{
+    roomId=OBR.room.id;
+    isGM=(await OBR.player.getRole())==="GM";
+    refs.badge.textContent=isGM?"mestre":"jogador";
+    refs.tools.classList.toggle("hidden",!isGM);
+    refs.add.classList.toggle("hidden",!isGM);
+    refs.panelTitle.textContent=isGM?"Pins do mapa":"Lugares";
+    const meta=await OBR.room.getMetadata();sharedData=meta[KEY]?fromPublic(meta[KEY]):null;
+    if(isGM){
+      gmData=readLocal()||fromPublic(sharedData||emptyData());
+      if(sharedData){gmData.marker.x=sharedData.marker.x;gmData.marker.y=sharedData.marker.y;}
+      refs.title.value=gmData.title;refs.anim.value=gmData.animation;saveLocal();
+    }
+    renderAll();replayOpening();
+    OBR.room.onMetadataChange(m=>{
+      if(!m[KEY])return;
+      sharedData=fromPublic(m[KEY]);
+      if(isGM){
+        if(!dragging&&gmData){gmData.marker.x=sharedData.marker.x;gmData.marker.y=sharedData.marker.y;saveLocal();renderMap();}
+      }else if(!dragging){renderAll();}
+    });
+  }catch(e){console.error(e);refs.badge.textContent="fora da sala";say("Abra o Atlas dentro de uma sala do Owlbear.");}
+});
+</script>
+</body>
+</html>
