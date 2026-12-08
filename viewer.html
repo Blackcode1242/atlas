@@ -179,7 +179,33 @@ el.marker.addEventListener("pointerdown",e=>{if(el.marker.classList.contains("hi
 el.marker.addEventListener("pointermove",e=>{if(!dragging)return;const p=mapPoint(e.clientX,e.clientY);drawMarker(p.x,p.y);queueWrite()});
 function endDrag(){if(!dragging)return;dragging=false;el.marker.classList.remove("drag");queueWrite();say("Posição do grupo atualizada.")}
 el.marker.addEventListener("pointerup",endDrag);el.marker.addEventListener("pointercancel",endDrag);
-VIEWER_BOOT
+OBR.onReady(async()=>{
+  try{
+    roomId=OBR.room.id;isGM=(await OBR.player.getRole())==="GM";editMode=isGM&&requestedMode==="edit";
+    OBR.scene.onMetadataChange(m=>{
+      if(!m[KEY])return;
+      shared=fromPublic(m[KEY]);
+      if(isGM&&data){if(!dragging&&shared.marker){data.marker.x=shared.marker.x;data.marker.y=shared.marker.y;saveLocal();positionMarker()}}
+      else if(!dragging){data=shared;render()}
+    });
+    let meta={},roomMeta={};
+    try{meta=await OBR.scene.getMetadata()}catch(e){}
+    try{roomMeta=await OBR.room.getMetadata()}catch(e){}
+    shared=(meta[KEY]||roomMeta[KEY])?fromPublic(meta[KEY]||roomMeta[KEY]):null;
+    if(isGM){
+      let saved=null;
+      try{saved=JSON.parse(localStorage.getItem(key())||"null")}catch(e){}
+      if(!saved){try{saved=JSON.parse(localStorage.getItem(oldKey())||"null")}catch(e){}}
+      data=normalize(saved&&(saved.mapUrl||saved.title||saved.pins?.length)?saved:(shared||saved||{}));
+      if(shared?.marker){data.marker.x=shared.marker.x;data.marker.y=shared.marker.y}
+      saveLocal();
+      if(await OBR.scene.isReady())await savePublic()
+    }else data=shared;
+    if(!data&&!shared)el.placeholder.textContent="O mestre ainda não configurou um mapa para esta cena.";
+    render();
+    if((data||shared)?.mapUrl){if(el.img.complete&&el.img.naturalWidth)replay();else pendingOpening=true}
+  }catch(e){console.error(e);el.placeholder.textContent="Não consegui carregar o mapa. Abra o Atlas em uma sala do Owlbear."}
+});
 </script>
 </body>
 </html>
