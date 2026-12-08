@@ -66,7 +66,8 @@ label{display:block;font-size:11px;color:var(--muted);margin:9px 0 4px}input,sel
 .pn{position:absolute;transform-style:preserve-3d;background-repeat:no-repeat;box-shadow:0 10px 28px #0009}.pn>i{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
 .pn.h{top:0;height:100%;transform-origin:0 50%}.pn.v{left:0;width:100%;transform-origin:50% 0}.pn.l{transform-origin:100% 50%}
 @media(prefers-reduced-motion:reduce){.pin{animation:none}}
-.atlas-tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:7px 0}
+#mapArea.drawing{cursor:crosshair}
+ .atlas-tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:7px 0}
  .atlas-tools button,.atlas-actions button{padding:7px 4px;font-size:11px;min-width:0}
  .atlas-tools button.active{background:#56636b;border-color:#a6b6bf;box-shadow:inset 0 0 0 1px #a6b6bf55}
  .atlas-actions{display:flex;gap:6px;margin:7px 0}.atlas-actions button{flex:1}
@@ -99,7 +100,7 @@ import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
 const KEY="com.atlas/exploration",LOCAL="atlas:gm:v2:",OLD_LOCAL="atlas:gm:v1:",MODAL="com.atlas/viewer";
 const $=s=>document.querySelector(s),params=new URLSearchParams(location.search),requestedMode=params.get("mode")||"view";
 let isGM=false,editMode=false,roomId="",data=null,shared=null,selected="",placing=false,dragging=false,writeTimer,pinnedTooltip="",metadataQueue=Promise.resolve();
-let drawingTool="select",drawingState=null,polygonPoints=[],polygonCursor=null,selectedLabel="",drawingHistory=[],drawingFuture=[],animateEraseId="";
+let drawingTool="select",drawingState=null,polygonPoints=[],polygonCursor=null,selectedLabel="",drawingHistory=[],drawingFuture=[],animateEraseId="",labelDragId="";
 const zoom={level:1,x:0,y:0};let panning=false,panStart=null,pendingOpening=false,dragOffset={x:0,y:0};
 const el={rig:$("#mapRig"),view:$("#view"),area:$("#mapArea"),stage:$("#mapStage"),art:$("#mapArt"),img:$("#mapImg"),placeholder:$("#placeholder"),pins:$("#pins"),coverLayer:$("#coverLayer"),coverPreview:$("#coverPreview"),marker:$("#marker"),center:$("#centerTitle"),city:$("#cityName"),title:$("#mapTitle"),side:$("#side"),sideTitle:$("#sideTitle"),content:$("#sideContent"),add:$("#addPin"),toast:$("#toast"),zoomLevel:$("#zoomLevel"),sound:$("#soundToggle"),hover:$("#hoverCard"),hoverTitle:$("#hoverTitle"),hoverDescription:$("#hoverDescription")};
 function cleanPin(p){return {id:String(p.id||newId()),x:clamp(Number.isFinite(+p.x)?+p.x:.5,0,1),y:clamp(Number.isFinite(+p.y)?+p.y:.5,0,1),title:String(p.title||"Novo lugar"),visibility:["hidden","unknown","revealed"].includes(p.visibility)?p.visibility:"hidden",description:String(p.description||""),gmNotes:String(p.gmNotes||"")}}
@@ -182,7 +183,7 @@ function renderPins(){
     b.addEventListener("pointerenter",()=>{pinnedTooltip="";showPinInfo(p)});
     b.addEventListener("pointerleave",()=>{if(pinnedTooltip!==p.id)hidePinInfo()});
     b.addEventListener("focus",()=>showPinInfo(p));b.addEventListener("blur",()=>{if(pinnedTooltip!==p.id)hidePinInfo()});
-    b.addEventListener("click",e=>{e.stopPropagation();if(editMode){selected=p.id;selectedLabel="";drawingTool="select";placing=false;el.add.classList.remove("active");hidePinInfo();render()}else{pinnedTooltip=pinnedTooltip===p.id?"":p.id;if(pinnedTooltip)showPinInfo(p);else hidePinInfo()}});
+    b.addEventListener("click",e=>{e.stopPropagation();if(editMode){selected=p.id;selectedLabel="";drawingTool="select";el.area.classList.remove("drawing");placing=false;el.add.classList.remove("active");hidePinInfo();render()}else{pinnedTooltip=pinnedTooltip===p.id?"":p.id;if(pinnedTooltip)showPinInfo(p);else hidePinInfo()}});
     el.pins.append(b)
   })
 }
@@ -243,7 +244,8 @@ function renderCoverLayer(){
     el.coverLayer.append(group)
   });
   (data||shared)?.mapLabels?.forEach(l=>{
-    const t=svgNode("text",{x:l.x*w,y:l.y*h,fill:l.color,"font-size":l.size,"font-family":"Georgia, 'Times New Roman', serif","font-weight":"600","letter-spacing":"2","text-anchor":l.align,"dominant-baseline":"middle",stroke:"#151719","stroke-width":3,"paint-order":"stroke","stroke-linejoin":"round"});
+    const t=svgNode("text",{x:l.x*w,y:l.y*h,fill:l.color,"font-size":l.size,"font-family":"Georgia, 'Times New Roman', serif","font-weight":"600","letter-spacing":"2","text-anchor":l.align,"dominant-baseline":"middle",stroke:"#151719","stroke-width":3,"paint-order":"stroke","stroke-linejoin":"round","data-map-label":l.id,"pointer-events":editMode?"visiblePainted":"none"});
+    if(editMode)t.style.cursor="move";
     t.textContent=l.text;el.coverLayer.append(t)
   });
   el.coverPreview.innerHTML="";
@@ -268,9 +270,9 @@ function renderDrawingPreview(points,tool=drawingTool){
 function checkpointDrawing(){drawingHistory.push(JSON.stringify({covers:data.covers||[],mapLabels:data.mapLabels||[]}));if(drawingHistory.length>50)drawingHistory.shift();drawingFuture=[]}
 function undoDrawing(){if(!drawingHistory.length)return;drawingFuture.push(JSON.stringify({covers:data.covers||[],mapLabels:data.mapLabels||[]}));const s=JSON.parse(drawingHistory.pop());data.covers=s.covers;data.mapLabels=s.mapLabels;selectedLabel="";commitGM("Última alteração do mapa desfeita.")}
 function redoDrawing(){if(!drawingFuture.length)return;drawingHistory.push(JSON.stringify({covers:data.covers||[],mapLabels:data.mapLabels||[]}));const s=JSON.parse(drawingFuture.pop());data.covers=s.covers;data.mapLabels=s.mapLabels;selectedLabel="";commitGM("Alteração do mapa refeita.")}
-function setDrawingTool(tool){drawingTool=tool;drawingState=null;polygonPoints=[];polygonCursor=null;renderDrawingPreview([]);renderPanel()}
-function makeTitleAt(p){checkpointDrawing();const l=cleanMapLabel({id:newId(),x:p.x,y:p.y,text:"Novo título",size:24,color:"#eee4d0",align:"middle"});data.mapLabels.push(l);selectedLabel=l.id;selected="";drawingTool="select";commitGM("Título criado. Personalize-o no painel.")}
-function finishPolygon(){if(drawingTool!=="polygon"||polygonPoints.length<3)return;checkpointDrawing();data.covers.push(cleanCover({id:newId(),kind:"polygon",points:polygonPoints,width:.03,erasures:[]}));polygonPoints=[];polygonCursor=null;renderDrawingPreview([]);drawingTool="select";commitGM("Área coberta com grafite.")}
+function setDrawingTool(tool){drawingTool=tool;drawingState=null;polygonPoints=[];polygonCursor=null;placing=false;el.add.classList.remove("active");el.area.classList.toggle("drawing",tool!=="select");renderDrawingPreview([]);renderPanel()}
+function makeTitleAt(p){checkpointDrawing();const l=cleanMapLabel({id:newId(),x:p.x,y:p.y,text:"Novo título",size:24,color:"#eee4d0",align:"middle"});data.mapLabels.push(l);selectedLabel=l.id;selected="";drawingTool="select";el.area.classList.remove("drawing");commitGM("Título criado. Personalize-o no painel.")}
+function finishPolygon(){if(drawingTool!=="polygon"||polygonPoints.length<3)return;checkpointDrawing();data.covers.push(cleanCover({id:newId(),kind:"polygon",points:polygonPoints,width:.03,erasures:[]}));polygonPoints=[];polygonCursor=null;renderDrawingPreview([]);drawingTool="select";el.area.classList.remove("drawing");commitGM("Área coberta com grafite.")}
 function finishDrawing(){
   if(!drawingState)return;const s=drawingState;drawingState=null;renderDrawingPreview([]);
   if(!s.points.length)return;
@@ -283,11 +285,18 @@ function finishDrawing(){
   }else{
     if(s.tool==="brush"&&s.points.length<2){const p=s.points[0];s.points.push([clamp(p[0]+.0005,0,1),p[1]])}
     if(s.tool!=="brush"&&s.points.length<2)return;checkpointDrawing();
-    data.covers.push(cleanCover({id:newId(),kind:s.tool,points:s.points,width:.03,erasures:[]}));drawingTool="select";commitGM("Área coberta com grafite.")
+    data.covers.push(cleanCover({id:newId(),kind:s.tool,points:s.points,width:.03,erasures:[]}));drawingTool="select";el.area.classList.remove("drawing");commitGM("Área coberta com grafite.")
   }
 }
 function drawingPointerDown(e){
-  if(!editMode||drawingTool==="select"||!data?.mapUrl||e.button!==0||e.target.closest("button"))return false;
+  if(!editMode||!data?.mapUrl||e.button!==0)return false;
+  const labelTarget=e.target.closest?.("[data-map-label]");
+  if(drawingTool==="select"&&labelTarget){
+    labelDragId=labelTarget.getAttribute("data-map-label");checkpointDrawing();selectedLabel=labelDragId;selected="";
+    try{el.area.setPointerCapture(e.pointerId)}catch(err){}
+    return true
+  }
+  if(drawingTool==="select"||e.target.closest("button"))return false;
   const p=mapPoint(e.clientX,e.clientY),pt=[p.x,p.y];
   if(drawingTool==="label"){makeTitleAt(p);return true}
   if(drawingTool==="polygon"){
@@ -297,7 +306,13 @@ function drawingPointerDown(e){
   renderDrawingPreview(drawingState.points,drawingState.tool);return true
 }
 function drawingPointerMove(e){
-  if(!editMode)return false;const p=mapPoint(e.clientX,e.clientY),pt=[p.x,p.y];
+  if(!editMode)return false;
+  if(labelDragId){
+    const p=mapPoint(e.clientX,e.clientY),l=data.mapLabels.find(x=>x.id===labelDragId);
+    if(l){l.x=p.x;l.y=p.y;renderCoverLayer()}
+    return true
+  }
+  const p=mapPoint(e.clientX,e.clientY),pt=[p.x,p.y];
   if(drawingState){const last=drawingState.points[drawingState.points.length-1];if(!last||Math.hypot(pt[0]-last[0],pt[1]-last[1])>.0015)drawingState.points.push(pt);renderDrawingPreview(drawingState.points,drawingState.tool);return true}
   if(drawingTool==="polygon"&&polygonPoints.length){polygonCursor=pt;renderDrawingPreview(polygonPoints.concat([pt]),"polygon");return true}
   return false
@@ -440,9 +455,9 @@ el.area.addEventListener("pointermove",e=>{
   if(drawingPointerMove(e)){e.preventDefault();return}
   if(!panning)return;zoom.x=panStart.px+(e.clientX-panStart.x);zoom.y=panStart.py+(e.clientY-panStart.y);applyTransform()
 });
-function endPan(){if(drawingState){finishDrawing();return}if(!panning)return;panning=false;el.area.classList.remove("panning")}
+function endPan(){if(labelDragId){labelDragId="";commitGM("Título reposicionado.");return}if(drawingState){finishDrawing();return}if(!panning)return;panning=false;el.area.classList.remove("panning")}
 el.area.addEventListener("pointerup",endPan);
-el.area.addEventListener("pointercancel",()=>{drawingState=null;polygonPoints=[];renderDrawingPreview([]);if(panning){panning=false;el.area.classList.remove("panning")}});
+el.area.addEventListener("pointercancel",()=>{drawingState=null;labelDragId="";polygonPoints=[];renderDrawingPreview([]);if(panning){panning=false;el.area.classList.remove("panning")}});
 el.area.addEventListener("dblclick",e=>{if(drawingTool==="polygon"){e.preventDefault();finishPolygon()}});
 window.addEventListener("keydown",e=>{if(drawingTool==="polygon"&&e.key==="Enter"){e.preventDefault();finishPolygon()}if(e.key==="Escape"&&(drawingState||polygonPoints.length)){drawingState=null;polygonPoints=[];renderDrawingPreview([])}});
 el.add.addEventListener("click",()=>{placing=!placing;el.add.classList.toggle("active",placing);say(placing?"Clique no mapa para colocar o pin.":"Modo de colocação cancelado.")});
