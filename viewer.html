@@ -246,7 +246,8 @@ function renderCoverLayer(){
     const t=svgNode("text",{x:l.x*w,y:l.y*h,fill:l.color,"font-size":l.size,"font-family":"Georgia, 'Times New Roman', serif","font-weight":"600","letter-spacing":"2","text-anchor":l.align,"dominant-baseline":"middle",stroke:"#151719","stroke-width":3,"paint-order":"stroke","stroke-linejoin":"round"});
     t.textContent=l.text;el.coverLayer.append(t)
   });
-  el.coverPreview.innerHTML=""
+  el.coverPreview.innerHTML="";
+  animateEraseId=""
 }
 function pathForPreview(tool,points){
   if(!points?.length)return "";
@@ -274,7 +275,9 @@ function finishDrawing(){
   if(!drawingState)return;const s=drawingState;drawingState=null;renderDrawingPreview([]);
   if(!s.points.length)return;
   if(s.tool==="eraser"){
-    if(s.points.length<2)return;checkpointDrawing();const er={id:newId(),points:s.points,width:.045};
+    if(s.points.length<2)return;
+    if(!(data.covers||[]).length){say("Ainda não há áreas cobertas para revelar.");return}
+    checkpointDrawing();const er={id:newId(),points:s.points,width:.045};
     data.covers.forEach(c=>{c.erasures=Array.isArray(c.erasures)?c.erasures:[];c.erasures.push(er)});
     animateEraseId=er.id;commitGM("Trecho revelado com a borracha.")
   }else{
@@ -288,7 +291,6 @@ function drawingPointerDown(e){
   const p=mapPoint(e.clientX,e.clientY),pt=[p.x,p.y];
   if(drawingTool==="label"){makeTitleAt(p);return true}
   if(drawingTool==="polygon"){
-    if(e.detail>1){finishPolygon();return true}
     polygonPoints.push(pt);renderDrawingPreview(polygonPoints.concat(polygonCursor?[polygonCursor]:[]),"polygon");return true
   }
   drawingState={tool:drawingTool,points:[pt]};try{el.area.setPointerCapture(e.pointerId)}catch(err){}
@@ -476,9 +478,15 @@ OBR.onReady(async()=>{
     roomId=OBR.room.id;isGM=(await OBR.player.getRole())==="GM";editMode=isGM&&requestedMode==="edit";
     OBR.scene.onMetadataChange(m=>{
       if(!m[KEY])return;
+      const previous=data;
       shared=fromPublic(m[KEY]);
       if(isGM&&data){if(!dragging&&shared.marker){data.marker.x=shared.marker.x;data.marker.y=shared.marker.y;saveLocal();positionMarker()}}
-      else if(!dragging){data=shared;render()}
+      else if(!dragging){
+        const known=new Set((previous?.covers||[]).flatMap(c=>(c.erasures||[]).map(e=>e.id)));
+        const added=(shared.covers||[]).flatMap(c=>c.erasures||[]).find(e=>e.id&&!known.has(e.id));
+        if(added)animateEraseId=added.id;
+        data=shared;render()
+      }
     });
     let meta={},roomMeta={};
     try{meta=await OBR.scene.getMetadata()}catch(e){}
