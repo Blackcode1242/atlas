@@ -272,6 +272,7 @@ refs.marker.addEventListener("pointerdown",e=>{if(!refs.marker.classList.contain
 refs.marker.addEventListener("pointermove",e=>{if(!dragging)return;const p=mapPoint(e.clientX,e.clientY);drawMarker(p.x,p.y);queueMarkerSync();});
 function endDrag(){if(!dragging)return;dragging=false;refs.marker.classList.remove("dragging");queueMarkerSync();say("Posição do grupo atualizada.");}
 refs.marker.addEventListener("pointerup",endDrag);refs.marker.addEventListener("pointercancel",endDrag);
+refs.image.addEventListener("load",renderMap);
 window.addEventListener("resize",renderMap);
 
 OBR.onReady(async()=>{
