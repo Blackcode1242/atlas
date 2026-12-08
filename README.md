@@ -7,19 +7,19 @@ O Atlas é uma extensão de exploração para Owlbear Rodeo. O mestre configura 
 1. Abra **Settings → Pages** neste repositório.
 2. Em **Build and deployment**, escolha **Deploy from a branch**.
 3. Selecione **main** e **/(root)**, depois clique em **Save**.
-4. Confira se \`https://blackcode1242.github.io/atlas/manifest-v0.4.8.json\` mostra o manifesto.
+4. Confira se \`https://blackcode1242.github.io/atlas/manifest-v0.5.0.json\` mostra o manifesto.
 
 ## Instalar no Owlbear
 
 1. No Owlbear, abra seu perfil e escolha **Add Extension**.
-2. Cole \`https://blackcode1242.github.io/atlas/manifest-v0.4.8.json\`.
+2. Cole \`https://blackcode1242.github.io/atlas/manifest-v0.5.0.json\`.
 3. Adicione o Atlas e habilite a extensão na sala.
 
 ## Configuração do mestre
 
 1. Na sala, clique no ícone do Atlas.
 2. Escolha uma imagem da **Biblioteca Owlbear** ou clique em **Enviar imagem**. Após o envio, selecione a imagem para usá-la.
-3. Informe o nome da cidade, escolha uma imagem para o marcador do grupo e selecione uma das três animações. Os botões **Remover mapa** e **Remover marcador** limpam cada item.
+3. Informe o nome da cidade, escolha uma imagem para o marcador do grupo e selecione uma das três animações semi 3D (sanfona, cartaz ou livro). Os botões **Remover mapa** e **Remover marcador** limpam cada item.
 4. Clique em **Editar pins** para abrir o mapa em tela cheia.
 5. Clique em **＋ Colocar pin** e depois no ponto do mapa. Selecione o pin para editar nome, informações públicas e notas privadas.
 6. Escolha o estado: **Oculto** (só o mestre vê), **Visível · descrição básica** (jogadores veem o pin e uma mensagem padrão) ou **Revelado** (jogadores veem as informações públicas).
