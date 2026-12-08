@@ -7,12 +7,12 @@ O Atlas é uma extensão de exploração para Owlbear Rodeo. O mestre configura 
 1. Abra **Settings → Pages** neste repositório.
 2. Em **Build and deployment**, escolha **Deploy from a branch**.
 3. Selecione **main** e **/(root)**, depois clique em **Save**.
-4. Confira se \`https://blackcode1242.github.io/atlas/manifest-v0.5.8.json\` mostra o manifesto.
+4. Confira se \`https://blackcode1242.github.io/atlas/manifest.json\` mostra o manifesto.
 
 ## Instalar no Owlbear
 
 1. No Owlbear, abra seu perfil e escolha **Add Extension**.
-2. Cole \`https://blackcode1242.github.io/atlas/manifest-v0.5.8.json\`.
+2. Cole \`https://blackcode1242.github.io/atlas/manifest.json\`.
 3. Adicione o Atlas e habilite a extensão na sala.
 
 ## Configuração do mestre
@@ -44,12 +44,12 @@ O Atlas salva os dados públicos nos metadados da cena ativa, não nos metadados
 - Recarregue a sala do Owlbear depois que o GitHub Pages publicar uma nova versão.
 
 
-## Cobertura e títulos no mapa (0.5.5)
+## Cobertura e títulos no mapa (0.5.9)
 
 No modo **Editar pins**, o mestre pode usar a seção **Cobertura e títulos**:
-- **Pincel** e **Polígono** criam uma cobertura semitransparente de grafite cruzado.
+- **Pincel** e **Polígono** criam uma cobertura de grafite cruzado com textura contínua, sem blocos ou emendas de padrão.
 - **Borracha** revela o mapa por onde o mestre arrasta; sliders ajustam pincel e borracha e **Revelar tudo** apaga toda a cobertura com animação.
 - **Desfazer** e **Refazer** controlam alterações de cobertura e títulos.
 - **Título** permite nomear regiões; selecione o título no painel para alterar texto, tamanho, cor e alinhamento; arraste-o no mapa para reposicionar.
 
-Sobreposições são unificadas para que pinceladas repetidas não escureçam a mesma área. Coberturas e títulos são sincronizados com os jogadores e salvos como dados vetoriais vinculados à cena.
+Sobreposições são unificadas para que pinceladas repetidas não escureçam a mesma área. As apagadas ficam limitadas às coberturas existentes no momento: uma nova pincelada pode cobrir novamente uma região revelada. Coberturas e títulos são sincronizados com os jogadores e salvos como dados vetoriais vinculados à cena.
