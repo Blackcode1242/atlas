@@ -60,16 +60,16 @@ label{display:block;font-size:11px;color:var(--muted);margin:9px 0 4px}input,sel
 </div>
 <script type="module">
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-const KEY="com.atlas/exploration",LOCAL="atlas:gm:v2:",MODAL="com.atlas/viewer";
+const KEY="com.atlas/exploration",LOCAL="atlas:gm:v2:",OLD_LOCAL="atlas:gm:v1:",MODAL="com.atlas/viewer";
 const $=s=>document.querySelector(s),params=new URLSearchParams(location.search),requestedMode=params.get("mode")||"view";
 let isGM=false,editMode=false,roomId="",data=null,shared=null,selected="",placing=false,dragging=false,writeTimer;
-const zoom={level:1,x:0,y:0};let panning=false,panStart=null;
+const zoom={level:1,x:0,y:0};let panning=false,panStart=null,pendingOpening=false;
 const el={view:$("#view"),area:$("#mapArea"),stage:$("#mapStage"),art:$("#mapArt"),img:$("#mapImg"),placeholder:$("#placeholder"),pins:$("#pins"),marker:$("#marker"),center:$("#centerTitle"),city:$("#cityName"),side:$("#side"),sideTitle:$("#sideTitle"),content:$("#sideContent"),add:$("#addPin"),toast:$("#toast"),zoomLevel:$("#zoomLevel"),sound:$("#soundToggle")};
 function cleanPin(p){return {id:String(p.id||newId()),x:clamp(Number.isFinite(+p.x)?+p.x:.5,0,1),y:clamp(Number.isFinite(+p.y)?+p.y:.5,0,1),title:String(p.title||"Novo lugar"),visibility:["hidden","unknown","revealed"].includes(p.visibility)?p.visibility:"hidden",description:String(p.description||""),gmNotes:String(p.gmNotes||"")}}
 function normalize(d){const x=Object.assign({version:1,title:"",mapUrl:"",animation:"fold",marker:{url:"",x:.5,y:.55},pins:[]},d||{});x.marker=Object.assign({url:"",x:.5,y:.55},x.marker||{});x.marker.x=clamp(Number.isFinite(+x.marker.x)?+x.marker.x:.5,0,1);x.marker.y=clamp(Number.isFinite(+x.marker.y)?+x.marker.y:.55,0,1);x.pins=Array.isArray(x.pins)?x.pins.map(cleanPin):[];return x}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 function clamp(n,a,b){return Math.max(a,Math.min(b,n))}
-function key(){return LOCAL+roomId}
+function key(){return LOCAL+roomId}function oldKey(){return OLD_LOCAL+roomId}
 function fromPublic(d){return normalize(d||{})}
 function publicView(d){return {version:1,title:d.title||"",mapUrl:d.mapUrl||"",animation:d.animation||"fold",marker:{url:d.marker.url||"",x:d.marker.x,y:d.marker.y},pins:d.pins.filter(p=>p.visibility!=="hidden").map(p=>({id:p.id,x:p.x,y:p.y,title:p.title,visibility:p.visibility,description:p.visibility==="revealed"?p.description:""}))}}
 function say(t){el.toast.textContent=t;el.toast.classList.add("show");clearTimeout(say.timer);say.timer=setTimeout(()=>el.toast.classList.remove("show"),2300)}
@@ -88,9 +88,9 @@ function setImage(){
   if(d.mapUrl&&el.img.src!==d.mapUrl)el.img.src=d.mapUrl;
   el.title.textContent=d.title||"";el.city.textContent=d.title||"";
   el.center.classList.toggle("hidden",!d.title||!d.mapUrl);
-  el.marker.classList.toggle("hidden",!d.mapUrl);
+  el.marker.classList.toggle("hidden",!d.mapUrl||!d.marker?.url);
   el.marker.innerHTML="";
-  if(d.marker?.url){const img=document.createElement("img");img.src=d.marker.url;img.alt="";el.marker.append(img)}else el.marker.textContent="⌖";
+  if(d.marker?.url){const img=document.createElement("img");img.src=d.marker.url;img.alt="";el.marker.append(img)}
 }
 function positionMarker(){const d=data||shared;if(!d)return;const p=point(d.marker);el.marker.style.left=p.x+"px";el.marker.style.top=p.y+"px"}
 function renderPins(){
@@ -147,7 +147,7 @@ async function playSound(fromClick){
     setTimeout(()=>c.close().catch(()=>{}),1300);el.sound.classList.add("hidden")
   }catch(e){el.sound.classList.remove("hidden");console.warn("Som bloqueado pelo navegador",e)}
 }
-function addPinAt(e){if(!editMode||!placing)return;const pos=mapPoint(e.clientX,e.clientY),p=cleanPin({id:newId(),x:pos.x,y:pos.y,title:"Novo lugar",visibility:"hidden"});data.pins.push(p);selected=p.id;placing=false;commitGM("Pin colocado. Edite-o no painel.")}
+function addPinAt(e){if(!editMode||!placing)return;const pos=mapPoint(e.clientX,e.clientY),p=cleanPin({id:newId(),x:pos.x,y:pos.y,title:"Novo lugar",visibility:"unknown"});data.pins.push(p);selected=p.id;placing=false;commitGM("Pin colocado. Edite-o no painel.")}
 el.area.addEventListener("click",addPinAt);
 el.area.addEventListener("wheel",e=>{e.preventDefault();setZoom(zoom.level*(e.deltaY<0?1.12:1/1.12))},{passive:false});
 el.area.addEventListener("pointerdown",e=>{
@@ -164,7 +164,7 @@ $("#zoomReset").addEventListener("click",()=>{zoom.level=1;zoom.x=0;zoom.y=0;app
 $("#close").addEventListener("click",()=>OBR.modal.close(MODAL));
 $("#hideSide").addEventListener("click",()=>{selected="";el.side.classList.add("hidden")});
 el.sound.addEventListener("click",()=>playSound(true));
-el.img.addEventListener("load",()=>{positionMarker();renderPins()});
+el.img.addEventListener("load",()=>{positionMarker();renderPins();if(pendingOpening){pendingOpening=false;replay()}});
 window.addEventListener("resize",()=>{positionMarker();renderPins()});
 function drawMarker(x,y){const d=data||shared;if(!d)return;d.marker.x=x;d.marker.y=y;positionMarker()}
 function queueWrite(){
@@ -179,18 +179,7 @@ el.marker.addEventListener("pointerdown",e=>{if(el.marker.classList.contains("hi
 el.marker.addEventListener("pointermove",e=>{if(!dragging)return;const p=mapPoint(e.clientX,e.clientY);drawMarker(p.x,p.y);queueWrite()});
 function endDrag(){if(!dragging)return;dragging=false;el.marker.classList.remove("drag");queueWrite();say("Posição do grupo atualizada.")}
 el.marker.addEventListener("pointerup",endDrag);el.marker.addEventListener("pointercancel",endDrag);
-OBR.onReady(async()=>{
-  try{
-    roomId=OBR.room.id;isGM=(await OBR.player.getRole())==="GM";editMode=isGM&&requestedMode==="edit";
-    if(!(await OBR.scene.isReady())){el.placeholder.textContent="Abra uma cena do Owlbear para carregar o mapa.";return}
-    const meta=await OBR.scene.getMetadata();shared=meta[KEY]?fromPublic(meta[KEY]):null;
-    if(isGM){try{data=normalize(JSON.parse(localStorage.getItem(key())||"null")||shared||{})}catch(e){data=normalize(shared||{})}if(shared?.marker){data.marker.x=shared.marker.x;data.marker.y=shared.marker.y}saveLocal()}
-    else data=shared;
-    if(!data&&!shared)el.placeholder.textContent="O mestre ainda não configurou um mapa para esta cena.";
-    render();replay();
-    OBR.scene.onMetadataChange(m=>{if(!m[KEY])return;shared=fromPublic(m[KEY]);if(isGM&&data){if(!dragging&&shared.marker){data.marker.x=shared.marker.x;data.marker.y=shared.marker.y;saveLocal();positionMarker()}}else if(!dragging){data=shared;render()}})
-  }catch(e){console.error(e);el.placeholder.textContent="Não consegui carregar o mapa. Abra o Atlas em uma sala do Owlbear."}
-});
+VIEWER_BOOT
 </script>
 </body>
 </html>
