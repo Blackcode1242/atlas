@@ -34,8 +34,8 @@ button{font:inherit;color:var(--ink);background:#292d32;border:1px solid #ffffff
  .spawning .pin{animation:pinPop .62s cubic-bezier(.2,1.55,.45,1) both;animation-delay:calc(var(--i,0)*90ms)}
  .spawning #marker{animation:markerSpawn .72s cubic-bezier(.2,1.45,.45,1) both,markerFloat 3.2s ease-in-out .72s infinite}
 
-#centerTitle{position:absolute;z-index:6;left:50%;top:66px;transform:translateX(-50%);max-width:min(80vw,800px);padding:15px 28px 17px;text-align:center;pointer-events:none;background:radial-gradient(ellipse, #14171acc 0%,#14171a78 58%,transparent 100%);color:#f0f1f2;text-shadow:0 3px 12px #000,0 0 28px #000;white-space:nowrap}
-#centerTitle strong{display:block;font:small-caps 600 clamp(23px,4vw,48px)/1.08 Georgia,"Times New Roman",serif;letter-spacing:.17em;overflow:hidden;text-overflow:ellipsis}
+#centerTitle{position:absolute;z-index:6;left:50%;top:48px;transform:translateX(-50%);max-width:min(80vw,800px);padding:8px 18px 10px;text-align:center;pointer-events:none;background:radial-gradient(ellipse, #14171acc 0%,#14171a78 58%,transparent 100%);color:#f0f1f2;text-shadow:0 3px 12px #000,0 0 28px #000;white-space:nowrap}
+#centerTitle strong{display:block;font:small-caps 600 clamp(18px,2.6vw,34px)/1.08 Georgia,"Times New Roman",serif;letter-spacing:.14em;overflow:hidden;text-overflow:ellipsis}
 #centerTitle .ornament{display:block;font-size:11px;letter-spacing:.35em;color:#c8d1d6;margin:0 0 7px}
 #mapTitle{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #toolbar{position:absolute;z-index:20;inset:0 0 auto 0;min-height:50px;display:flex;align-items:center;gap:10px;padding:8px 14px;background:linear-gradient(#101216dd,#10121662,transparent);pointer-events:none}
@@ -43,7 +43,17 @@ button{font:inherit;color:var(--ink);background:#292d32;border:1px solid #ffffff
 #zoomControls{position:absolute;z-index:20;right:16px;bottom:16px;display:flex;gap:6px;padding:6px;border:1px solid #ffffff25;border-radius:11px;background:#191c20d9;backdrop-filter:blur(8px)}
 #zoomControls button{min-width:38px;padding:7px;font-size:16px}#zoomLevel{min-width:48px;align-self:center;text-align:center;font-size:11px;color:var(--muted)}
 #side{position:absolute;z-index:12;right:14px;top:62px;bottom:14px;width:min(340px,calc(100vw - 28px));background:var(--panel);border:1px solid #ffffff2a;border-radius:13px;backdrop-filter:blur(12px);box-shadow:0 10px 36px #0008;display:flex;flex-direction:column;overflow:hidden}
-#hoverCard{position:absolute;z-index:16;max-width:min(290px,78vw);min-width:150px;padding:10px 13px;border:1px solid #f1d5a56b;border-radius:10px;background:#17191df2;color:var(--ink);box-shadow:0 8px 28px #000b;pointer-events:none;transform:translate(-50%,-100%) scale(var(--inv,1));transform-origin:50% 100%;backdrop-filter:blur(10px)}#hoverCard strong{display:block;font:600 14px/1.3 Georgia,serif;color:#f3d9ac;margin-bottom:4px}#hoverDescription{font-size:12px;line-height:1.45;white-space:pre-wrap}#side.hidden{display:none}#sideHead{padding:11px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}#sideHead strong{flex:1}#sideContent{overflow:auto;padding:10px 12px;flex:1}
+#hoverCard{position:absolute;z-index:16;max-width:min(290px,78vw);min-width:150px;max-height:70vh;overflow-y:auto;padding:11px 14px;border:1px solid #f1d5a56b;border-radius:13px 13px 13px 5px;background:#17191df5;color:var(--ink);box-shadow:0 8px 28px #000b;pointer-events:none;backdrop-filter:blur(10px)}
+ #hoverCard.side-right{transform:translateY(-50%) scale(var(--inv,1));transform-origin:0 50%}
+ #hoverCard.side-left{transform:translate(-100%,-50%) scale(var(--inv,1));transform-origin:100% 50%;border-radius:13px 13px 5px 13px}
+ #hoverCard.side-right::before,#hoverCard.side-left::before{content:"";position:absolute;top:50%;width:0;height:0;transform:translateY(-50%);border-top:8px solid transparent;border-bottom:8px solid transparent}
+ #hoverCard.side-right::before{left:-9px;border-right:9px solid #f1d5a56b}
+ #hoverCard.side-left::before{right:-9px;border-left:9px solid #f1d5a56b}
+ #hoverCard.side-right::after,#hoverCard.side-left::after{content:"";position:absolute;top:50%;width:0;height:0;transform:translateY(-50%);border-top:7px solid transparent;border-bottom:7px solid transparent}
+ #hoverCard.side-right::after{left:-7px;border-right:8px solid #17191df5}
+ #hoverCard.side-left::after{right:-7px;border-left:8px solid #17191df5}
+ #hoverCard strong{display:block;font:600 14px/1.3 Georgia,serif;color:#f3d9ac;margin-bottom:4px}
+ #hoverDescription{font-size:12px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}#side.hidden{display:none}#sideHead{padding:11px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}#sideHead strong{flex:1}#sideContent{overflow:auto;padding:10px 12px;flex:1}
 #addPin{border:1px solid #ffffff32;border-radius:9px;background:#25292dd9;padding:8px 10px}#addPin.active{background:#4c555b}
 #pinList{display:grid;gap:5px}.pinRow{display:flex;align-items:center;gap:7px;text-align:left;width:100%;padding:7px}.pinRow .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pinRow small{color:var(--muted);font-size:10px}
 label{display:block;font-size:11px;color:var(--muted);margin:9px 0 4px}input,select,textarea{width:100%;background:#17191d;color:var(--ink);border:1px solid #ffffff35;border-radius:7px;padding:8px;font:inherit}textarea{min-height:75px;resize:vertical}
@@ -113,7 +123,26 @@ function setImage(){
 }
 function positionMarker(){const d=data||shared;if(!d)return;layout();const p=point(d.marker);el.marker.style.left=p.x+"px";el.marker.style.top=p.y+"px"}
 function pinInfo(p){return p.visibility==="revealed"?(p.description||"Nenhuma informação foi adicionada."):"Você não conhece este ambiente ainda."}
-function showPinInfo(p){const q=point(p);el.hoverTitle.textContent=p.title||"Lugar";el.hoverDescription.textContent=pinInfo(p);el.hover.style.left=q.x+"px";el.hover.style.top=(q.y-12)+"px";el.hover.classList.remove("hidden")}
+function showPinInfo(p){
+  const q=point(p),areaW=el.area.clientWidth;
+  const screenX=q.x*zoom.level+zoom.x;
+  const side=screenX+310<=areaW-10?"right":screenX-310>=10?"left":screenX<areaW/2?"right":"left";
+  const gap=14/zoom.level;
+  el.hoverTitle.textContent=p.title||"Lugar";
+  el.hoverDescription.textContent=pinInfo(p);
+  el.hover.classList.remove("side-right","side-left");
+  el.hover.classList.add(side==="right"?"side-right":"side-left");
+  el.hover.style.left=(q.x+(side==="right"?gap:-gap))+"px";
+  el.hover.style.top=(q.y-14)+"px";
+  el.hover.classList.remove("hidden");
+  requestAnimationFrame(()=>{
+    const r=el.hover.getBoundingClientRect(),bounds=el.area.getBoundingClientRect();
+    let shift=0;
+    if(r.top<bounds.top+10)shift=bounds.top+10-r.top;
+    else if(r.bottom>bounds.bottom-10)shift=bounds.bottom-10-r.bottom;
+    if(shift)el.hover.style.top=(q.y-14+shift/zoom.level)+"px";
+  })
+}
 function hidePinInfo(){el.hover.classList.add("hidden")}
 function renderPins(){
   el.pins.innerHTML="";const d=data||shared;if(!d){hidePinInfo();return}
