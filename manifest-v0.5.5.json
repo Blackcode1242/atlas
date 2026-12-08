@@ -1,0 +1,15 @@
+{
+  "name": "Atlas",
+  "version": "0.5.5",
+  "manifest_version": 1,
+  "description": "Mapa de exploração com pins interativos e marcador de grupo.",
+  "author": "Blackcode1242",
+  "icon": "https://blackcode1242.github.io/atlas/icon.svg?v=0.5.5",
+  "action": {
+    "title": "Atlas",
+    "icon": "https://blackcode1242.github.io/atlas/icon.svg?v=0.5.5",
+    "popover": "https://blackcode1242.github.io/atlas/index.html?v=0.5.5",
+    "width": 390,
+    "height": 590
+  }
+}
