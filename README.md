@@ -44,12 +44,12 @@ O Atlas salva os dados públicos nos metadados da cena ativa, não nos metadados
 - Recarregue a sala do Owlbear depois que o GitHub Pages publicar uma nova versão.
 
 
-## Cobertura e títulos no mapa (0.5.9)
+## Cobertura e títulos no mapa (0.5.10)
 
 No modo **Editar pins**, o mestre pode usar a seção **Cobertura e títulos**:
-- **Pincel** e **Polígono** criam uma cobertura de grafite cruzado com textura contínua, sem blocos ou emendas de padrão.
+- **Pincel** e **Polígono** criam uma cobertura com textura de giz seco, formada por rasuras em zigue-zague, traços de pressão variável e pontas esvanecidas.
 - **Borracha** revela o mapa por onde o mestre arrasta; sliders ajustam pincel e borracha e **Revelar tudo** apaga toda a cobertura com animação.
 - **Desfazer** e **Refazer** controlam alterações de cobertura e títulos.
 - **Título** permite nomear regiões; selecione o título no painel para alterar texto, tamanho, cor e alinhamento; arraste-o no mapa para reposicionar.
 
-Sobreposições são unificadas para que pinceladas repetidas não escureçam a mesma área. As apagadas ficam limitadas às coberturas existentes no momento: uma nova pincelada pode cobrir novamente uma região revelada. Coberturas e títulos são sincronizados com os jogadores e salvos como dados vetoriais vinculados à cena.
+Sobreposições são unificadas para que pinceladas repetidas não escureçam a mesma área. A textura simula giz seco sobre o papel, com pequenas partículas e traços em zigue-zague que perdem força nas pontas. As apagadas ficam limitadas às coberturas existentes no momento: uma nova pincelada pode cobrir novamente uma região revelada. Coberturas e títulos são sincronizados com os jogadores e salvos como dados vetoriais vinculados à cena.
