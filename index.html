@@ -82,7 +82,9 @@ $("#mapFile").addEventListener("change",async e=>{
     const bytes=await file.arrayBuffer();
     const safeFile=new File([bytes],file.name,{type:file.type});
     await OBR.assets.uploadImages([buildImageUpload(safeFile).build()],"MAP");
-    say("Imagem enviada. Agora selecione-a na Biblioteca Owlbear.");
+    say("Imagem enviada. Escolha-a na biblioteca para usar no mapa.");
+    const url=await chooseImage("MAP");
+    if(url){data.mapUrl=url;save()}
   }catch(err){console.error(err);say("Não consegui enviar a imagem para a biblioteca.")}
 });
 $("#editPins").addEventListener("click",()=>openMap("edit"));
