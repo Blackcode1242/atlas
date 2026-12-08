@@ -19,7 +19,7 @@ O Atlas é uma extensão de exploração para Owlbear Rodeo. O mestre configura 
 
 1. Na sala, clique no ícone do Atlas.
 2. Escolha uma imagem da **Biblioteca Owlbear** ou clique em **Enviar imagem**. Após o envio, selecione a imagem para usá-la.
-3. Informe o nome da cidade, escolha uma imagem para o marcador do grupo e selecione uma das três animações.
+3. Informe o nome da cidade, escolha uma imagem para o marcador do grupo e selecione uma das três animações. Os botões **Remover mapa** e **Remover marcador** limpam cada item.
 4. Clique em **Editar pins** para abrir o mapa em tela cheia.
 5. Clique em **＋ Colocar pin** e depois no ponto do mapa. Selecione o pin para editar nome, informações públicas e notas privadas.
 6. Escolha o estado: **Oculto** (só o mestre vê), **Visível · descrição básica** (jogadores veem o pin e uma mensagem padrão) ou **Revelado** (jogadores veem as informações públicas).
@@ -34,7 +34,7 @@ Clique no ícone do Atlas para abrir o mapa em tela cheia. Use a roda do mouse o
 
 Pins ocultos e notas privadas ficam no armazenamento local do navegador do mestre. A cena recebe apenas o mapa, os pins visíveis, descrições reveladas e posição do grupo. A configuração privada ainda não é transferida para outro dispositivo.
 
-O Atlas salva os dados públicos nos metadados da cena ativa, não nos metadados da sala. Cada cena tem sua própria configuração de mapa.
+O Atlas salva os dados públicos nos metadados da cena ativa, não nos metadados da sala. Cada cena tem sua própria configuração de mapa. Dados de versões anteriores são aproveitados na primeira abertura pelo mestre, quando ainda estão disponíveis no navegador ou na sala.
 
 ## Se algo não aparecer
 
