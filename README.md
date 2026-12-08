@@ -7,12 +7,12 @@ O Atlas é uma extensão de exploração para Owlbear Rodeo. O mestre configura 
 1. Abra **Settings → Pages** neste repositório.
 2. Em **Build and deployment**, escolha **Deploy from a branch**.
 3. Selecione **main** e **/(root)**, depois clique em **Save**.
-4. Confira se \`https://blackcode1242.github.io/atlas/manifest-v0.4.4.json\` mostra o manifesto.
+4. Confira se \`https://blackcode1242.github.io/atlas/manifest-v0.4.5.json\` mostra o manifesto.
 
 ## Instalar no Owlbear
 
 1. No Owlbear, abra seu perfil e escolha **Add Extension**.
-2. Cole \`https://blackcode1242.github.io/atlas/manifest-v0.4.4.json\`.
+2. Cole \`https://blackcode1242.github.io/atlas/manifest-v0.4.5.json\`.
 3. Adicione o Atlas e habilite a extensão na sala.
 
 ## Configuração do mestre
@@ -28,7 +28,7 @@ As alterações são salvas automaticamente.
 
 ## Jogadores
 
-Clique no ícone do Atlas para abrir o mapa em tela cheia. Use a roda do mouse ou os controles **− / +** para ajustar o zoom. Arraste o mapa quando ampliado para explorar outras áreas. O botão **⌖** redefine zoom e posição. Toque em um pin para ver as informações liberadas. Arraste o marcador do grupo para compartilhar uma nova posição em tempo real.
+Clique no ícone do Atlas para abrir o mapa em tela cheia. Use a roda do mouse ou os controles **− / +** para ajustar o zoom. Arraste o mapa quando ampliado para explorar outras áreas. O botão **⌖** redefine zoom e posição. Passe o mouse sobre um pin ou toque nele para ver as informações liberadas. Arraste o marcador do grupo para compartilhar uma nova posição em tempo real.
 
 ## Privacidade e salvamento
 
