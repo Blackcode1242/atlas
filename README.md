@@ -7,12 +7,12 @@ O Atlas é uma extensão de exploração para Owlbear Rodeo. O mestre configura 
 1. Abra **Settings → Pages** neste repositório.
 2. Em **Build and deployment**, escolha **Deploy from a branch**.
 3. Selecione **main** e **/(root)**, depois clique em **Save**.
-4. Confira se \`https://blackcode1242.github.io/atlas/manifest-v0.4.7.json\` mostra o manifesto.
+4. Confira se \`https://blackcode1242.github.io/atlas/manifest-v0.4.8.json\` mostra o manifesto.
 
 ## Instalar no Owlbear
 
 1. No Owlbear, abra seu perfil e escolha **Add Extension**.
-2. Cole \`https://blackcode1242.github.io/atlas/manifest-v0.4.7.json\`.
+2. Cole \`https://blackcode1242.github.io/atlas/manifest-v0.4.8.json\`.
 3. Adicione o Atlas e habilite a extensão na sala.
 
 ## Configuração do mestre
