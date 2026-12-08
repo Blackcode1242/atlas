@@ -18,7 +18,7 @@ O Atlas é uma extensão de exploração para Owlbear Rodeo. O mestre configura 
 ## 3. Configuração do mestre
 
 1. Clique no ícone do Atlas na sala.
-2. Em **Imagem do mapa**, escolha uma imagem da Biblioteca Owlbear. Para importar um arquivo novo, clique em **Enviar imagem**; depois escolha a imagem enviada na biblioteca.
+2. Em **Imagem do mapa**, escolha uma imagem da Biblioteca Owlbear. Para importar um arquivo novo, clique em **Enviar imagem** e depois selecione a imagem que acabou de enviar.
 3. Dê um nome ao mapa, escolha uma imagem para o marcador do grupo e selecione uma das três animações de abertura.
 4. Clique em **Editar pins**. No mapa em tela cheia, use **＋ Colocar pin** e clique no ponto desejado.
 5. Selecione o pin para editar seu nome, informações públicas e notas privadas.
