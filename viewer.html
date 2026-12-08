@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Atlas</title>
+<style>
+:root{color-scheme:dark;--ink:#f6efe5;--muted:#c2b9c5;--gold:#edc982;--panel:#191720eF;--line:#ffffff30}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101015;color:var(--ink);font:14px/1.45 system-ui,sans-serif}
+button{font:inherit;color:var(--ink);background:#292533;border:1px solid #ffffff30;border-radius:8px;padding:8px 11px;cursor:pointer}button:hover{filter:brightness(1.18)}button.primary{background:#75583d;border-color:#c49c6d}button.danger{background:#653d42}
+#view{position:fixed;inset:0;overflow:hidden;background:radial-gradient(ellipse at center,#302a36,#100f14 78%);perspective:1100px}
+#toolbar{position:absolute;z-index:20;inset:0 0 auto 0;min-height:50px;display:flex;align-items:center;gap:10px;padding:8px 14px;background:linear-gradient(#100f14dd,#100f1466,transparent);pointer-events:none}
+#toolbar>*{pointer-events:auto}.brand{font-weight:900;letter-spacing:.12em;color:var(--gold)}#mapTitle{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#close{margin-left:auto;background:#211e29cc}
+#mapArea{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#mapImg{display:block;max-width:100vw;max-height:100vh;width:auto;height:auto;object-fit:contain;filter:drop-shadow(0 15px 35px #000b);pointer-events:none;user-select:none}
+#placeholder{position:absolute;color:#d0c8d4;text-align:center;max-width:420px;padding:24px}
+#pins{position:absolute;inset:0;pointer-events:none}
+.pin{position:absolute;transform:translate(-50%,-82%);pointer-events:auto;border:0;background:transparent;padding:0;font-size:32px;line-height:1;filter:drop-shadow(0 3px 5px #000b);cursor:pointer;animation:bob 2.4s ease-in-out infinite}.pin.unknown{filter:grayscale(.65) drop-shadow(0 3px 5px #000b)}.pin.hiddengm{opacity:.65;filter:grayscale(1) drop-shadow(0 3px 5px #000b)}.pin.sel{scale:1.22}.pin::after{content:"";position:absolute;width:8px;height:8px;border-radius:50%;background:#ffe2a0;left:50%;top:70%;transform:translate(-50%,-50%);box-shadow:0 0 13px #ffcf75}
+@keyframes bob{0%,100%{margin-top:0}50%{margin-top:-5px}}
+#marker{position:absolute;z-index:8;transform:translate(-50%,-50%);width:48px;height:48px;border:3px solid #f7d99e;border-radius:50%;background:#61496a;color:white;display:flex;align-items:center;justify-content:center;font-size:25px;cursor:grab;touch-action:none;box-shadow:0 4px 16px #000b;animation:pulse 2s infinite}#marker img{width:100%;height:100%;border-radius:50%;object-fit:cover}#marker.drag{cursor:grabbing;animation:none;scale:1.12}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 #edc98255,0 4px 16px #000b}50%{box-shadow:0 0 0 9px #edc98200,0 4px 16px #000b}}
+.open-fold{animation:unfold .88s cubic-bezier(.2,.8,.2,1)}.open-slide{animation:roll .82s cubic-bezier(.2,.8,.2,1)}.open-fade{animation:reveal .8s ease-out}
+@keyframes unfold{0%{clip-path:inset(48% 0 48% 0);transform:rotateX(-17deg) scale(.97);opacity:.2}100%{clip-path:inset(0);transform:rotateX(0) scale(1);opacity:1}}
+@keyframes roll{0%{transform:translateY(-45px) rotateX(14deg) scaleY(.78);opacity:0;filter:blur(5px)}100%{transform:translateY(0) rotateX(0) scaleY(1);opacity:1;filter:blur(0)}}
+@keyframes reveal{0%{transform:scale(.93);opacity:0;filter:blur(8px)}100%{transform:scale(1);opacity:1;filter:blur(0)}}
+#side{position:absolute;z-index:12;right:14px;top:62px;bottom:14px;width:min(340px,calc(100vw - 28px));background:var(--panel);border:1px solid #ffffff2a;border-radius:13px;backdrop-filter:blur(12px);box-shadow:0 10px 36px #0008;display:flex;flex-direction:column;overflow:hidden}
+#side.hidden{display:none}#sideHead{padding:11px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}#sideHead strong{flex:1}#sideContent{overflow:auto;padding:10px 12px;flex:1}
+#addPin{border:1px solid #ffffff25;border-radius:9px;background:#211e29d9;padding:8px 10px}#addPin.active{background:#77583e}
+#pinList{display:grid;gap:5px}.pinRow{display:flex;align-items:center;gap:7px;text-align:left;width:100%;padding:7px}.pinRow .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pinRow small{color:var(--muted);font-size:10px}
+label{display:block;font-size:11px;color:var(--muted);margin:9px 0 4px}input,select,textarea{width:100%;background:#17151f;color:var(--ink);border:1px solid #ffffff35;border-radius:7px;padding:8px;font:inherit}textarea{min-height:75px;resize:vertical}
+#details{line-height:1.55;white-space:pre-wrap}.hint{font-size:11px;color:var(--muted);padding:8px 0}.buttonrow{display:flex;gap:7px;margin-top:9px}.buttonrow>*{flex:1}
+#toast{position:absolute;z-index:30;bottom:24px;left:50%;transform:translateX(-50%);padding:9px 14px;background:#17151feF;border:1px solid #ffffff30;border-radius:22px;box-shadow:0 5px 25px #0008;color:var(--ink);opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}#toast.show{opacity:1}
+@media(max-width:600px){#side{right:8px;top:auto;bottom:8px;left:8px;width:auto;max-height:48vh}#mapImg{max-width:100vw;max-height:100vh}#marker{width:42px;height:42px}}
+</style>
+</head>
+<body>
+<div id="view" class="open-fold">
+  <header id="toolbar"><span class="brand">ATLAS</span><span id="mapTitle"></span><button id="addPin" class="hidden">＋ Colocar pin</button><button id="close" aria-label="Fechar mapa">✕</button></header>
+  <div id="mapArea"><div id="placeholder">O mestre ainda não configurou um mapa para esta cena.</div><img id="mapImg" class="hidden" alt=""><div id="pins"></div><button id="marker" class="hidden" aria-label="Mover marcador do grupo">⌖</button></div>
+  <aside id="side" class="hidden"><div id="sideHead"><strong id="sideTitle">Lugar</strong><button id="hideSide" aria-label="Fechar painel">✕</button></div><div id="sideContent"></div></aside>
+  <div id="toast"></div>
+</div>
+<script type="module">
+import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
+const KEY="com.atlas/exploration",LOCAL="atlas:gm:v2:",MODAL="com.atlas/viewer";
+const $=s=>document.querySelector(s),params=new URLSearchParams(location.search),requestedMode=params.get("mode")||"view";
+let isGM=false,editMode=false,roomId="",data=null,shared=null,selected="",placing=false,dragging=false,writeTimer;
+const el={view:$("#view"),area:$("#mapArea"),img:$("#mapImg"),placeholder:$("#placeholder"),pins:$("#pins"),marker:$("#marker"),side:$("#side"),title:$("#mapTitle"),sideTitle:$("#sideTitle"),content:$("#sideContent"),add:$("#addPin"),toast:$("#toast")};
+function cleanPin(p){return {id:String(p.id||newId()),x:clamp(Number.isFinite(+p.x)?+p.x:.5,0,1),y:clamp(Number.isFinite(+p.y)?+p.y:.5,0,1),title:String(p.title||"Novo lugar"),visibility:["hidden","unknown","revealed"].includes(p.visibility)?p.visibility:"hidden",description:String(p.description||""),gmNotes:String(p.gmNotes||"")}}
+function normalize(d){const x=Object.assign({version:1,title:"",mapUrl:"",animation:"fold",marker:{url:"",x:.5,y:.55},pins:[]},d||{});x.marker=Object.assign({url:"",x:.5,y:.55},x.marker||{});x.marker.x=clamp(Number.isFinite(+x.marker.x)?+x.marker.x:.5,0,1);x.marker.y=clamp(Number.isFinite(+x.marker.y)?+x.marker.y:.55,0,1);x.pins=Array.isArray(x.pins)?x.pins.map(cleanPin):[];return x}
+function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+function clamp(n,a,b){return Math.max(a,Math.min(b,n))}
+function key(){return LOCAL+roomId}
+function fromPublic(d){return normalize(d||{})}
+function publicView(d){return {version:1,title:d.title||"",mapUrl:d.mapUrl||"",animation:d.animation||"fold",marker:{url:d.marker.url||"",x:d.marker.x,y:d.marker.y},pins:d.pins.filter(p=>p.visibility!=="hidden").map(p=>({id:p.id,x:p.x,y:p.y,title:p.title,visibility:p.visibility,description:p.visibility==="revealed"?p.description:""}))}}
+function say(t){el.toast.textContent=t;el.toast.classList.add("show");clearTimeout(say.timer);say.timer=setTimeout(()=>el.toast.classList.remove("show"),2300)}
+function saveLocal(){try{localStorage.setItem(key(),JSON.stringify(data))}catch(e){say("Não foi possível salvar as notas privadas do mestre.")}}
+async function savePublic(){
+  try{await OBR.scene.setMetadata({[KEY]:publicView(data)});shared=publicView(data)}
+  catch(e){console.error(e);say("Não foi possível sincronizar o mapa na cena.")}
+}
+function commitGM(msg){data=normalize(data);saveLocal();savePublic();render();if(msg)say(msg)}
+function imageRect(){
+  const r=el.img.getBoundingClientRect();
+  if(!el.img.classList.contains("hidden")&&r.width>0&&r.height>0)return r;
+  return el.area.getBoundingClientRect()
+}
+function point(p){const a=el.area.getBoundingClientRect(),r=imageRect();return {x:r.left-a.left+p.x*r.width,y:r.top-a.top+p.y*r.height}}
+function mapPoint(x,y){const r=imageRect();return {x:clamp((x-r.left)/r.width,0,1),y:clamp((y-r.top)/r.height,0,1)}}
+function setImage(){
+  const d=data||shared||{};
+  el.img.classList.toggle("hidden",!d.mapUrl);el.placeholder.classList.toggle("hidden",!!d.mapUrl);
+  if(d.mapUrl&&el.img.src!==d.mapUrl)el.img.src=d.mapUrl;
+  el.title.textContent=d.title||"";
+  el.marker.classList.toggle("hidden",!d.mapUrl);
+  el.marker.innerHTML="";
+  if(d.marker?.url){const img=document.createElement("img");img.src=d.marker.url;img.alt="";el.marker.append(img)}else el.marker.textContent="⌖";
+}
+function positionMarker(){
+  const d=data||shared;if(!d)return;
+  const p=point(d.marker);el.marker.style.left=p.x+"px";el.marker.style.top=p.y+"px"
+}
+function renderPins(){
+  el.pins.innerHTML="";
+  const d=data||shared;if(!d)return;
+  (d.pins||[]).filter(p=>editMode||p.visibility!=="hidden").forEach(p=>{
+    const b=document.createElement("button");b.type="button";b.className="pin "+(p.visibility==="unknown"?"unknown ":"")+(p.visibility==="hidden"?"hiddengm ":"")+(selected===p.id?"sel":"");
+    b.textContent="📍";b.title=p.title;b.setAttribute("aria-label",p.title);
+    const q=point(p);b.style.left=q.x+"px";b.style.top=q.y+"px";
+    b.addEventListener("click",e=>{e.stopPropagation();selected=p.id;placing=false;el.add.classList.remove("active");render();});
+    el.pins.append(b)
+  })
+}
+function renderList(){
+  const d=data||shared;const pins=(d?.pins||[]).filter(p=>editMode||p.visibility!=="hidden");
+  const list=document.createElement("div");list.id="pinList";
+  if(!pins.length){const h=document.createElement("div");h.className="hint";h.textContent=editMode?"Ainda não há pins. Use “Colocar pin” e clique no mapa.":"Nenhum lugar está visível ainda.";list.append(h)}
+  pins.forEach(p=>{
+    const b=document.createElement("button");b.type="button";b.className="pinRow";
+    const icon=document.createElement("span");icon.textContent=p.visibility==="hidden"?"◉":p.visibility==="unknown"?"❔":"📍";
+    const name=document.createElement("span");name.className="name";name.textContent=p.title;
+    const state=document.createElement("small");state.textContent=p.visibility==="hidden"?"Oculto":p.visibility==="unknown"?"Desconhecido":"Revelado";
+    b.append(icon,name,state);b.addEventListener("click",()=>{selected=p.id;render()});list.append(b)
+  });
+  return list
+}
+function field(parent,label,control){const wrap=document.createElement("div"),l=document.createElement("label");l.textContent=label;wrap.append(l,control);parent.append(wrap)}
+function renderPanel(){
+  const d=data||shared,p=(d?.pins||[]).find(x=>x.id===selected);
+  if(!editMode&&!p){el.side.classList.add("hidden");return}
+  el.side.classList.remove("hidden");el.content.innerHTML="";
+  if(editMode){
+    el.sideTitle.textContent="Pins do mapa";
+    el.content.append(renderList());
+    if(!p){const h=document.createElement("div");h.className="hint";h.textContent="Selecione um pin no mapa ou na lista para editar.";el.content.append(h);return}
+    const name=document.createElement("input");name.maxLength=80;name.value=p.title;field(el.content,"Nome do lugar",name);
+    const visibility=document.createElement("select");
+    [["hidden","Oculto para jogadores"],["unknown","Visível · descrição básica"],["revealed","Revelado · informações públicas"]].forEach(x=>{const o=document.createElement("option");o.value=x[0];o.textContent=x[1];visibility.append(o)});
+    visibility.value=p.visibility;field(el.content,"Estado do pin",visibility);
+    const description=document.createElement("textarea");description.maxLength=1500;description.value=p.description;description.placeholder="Informações vistas pelos jogadores quando reveladas.";field(el.content,"Informações públicas",description);
+    const notes=document.createElement("textarea");notes.maxLength=1500;notes.value=p.gmNotes;notes.placeholder="Só o mestre verá estas notas.";field(el.content,"Notas privadas do mestre",notes);
+    const save=document.createElement("button");save.className="primary";save.textContent="Salvar pin";
+    save.addEventListener("click",()=>{p.title=name.value.trim()||"Lugar";p.visibility=visibility.value;p.description=description.value;p.gmNotes=notes.value;commitGM("Pin salvo.")});
+    const del=document.createElement("button");del.className="danger";del.textContent="Excluir";
+    del.addEventListener("click",()=>{data.pins=data.pins.filter(x=>x.id!==p.id);selected="";commitGM("Pin removido.")});
+    const row=document.createElement("div");row.className="buttonrow";row.append(save,del);el.content.append(row);
+  }else{
+    el.sideTitle.textContent=p.title||"Lugar";const detail=document.createElement("div");detail.id="details";
+    detail.textContent=p.visibility==="revealed"?(p.description||"Nenhuma informação foi adicionada."):"Você não conhece este ambiente ainda.";
+    el.content.append(detail)
+  }
+}
+function render(){
+  setImage();positionMarker();renderPins();renderPanel();
+  el.add.classList.toggle("hidden",!editMode);el.add.classList.toggle("active",placing);
+}
+function replay(){
+  const style=(data||shared)?.animation||"fold";
+  el.view.classList.remove("open-fold","open-slide","open-fade");void el.view.offsetWidth;el.view.classList.add("open-"+style);playSound()
+}
+async function playSound(){
+  try{
+    const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+    const c=new C();if(c.state==="suspended")await c.resume();
+    if(c.state!=="running"){await c.close();say("Toque no ícone de som para ativar o áudio.");return}
+    const len=Math.floor(c.sampleRate*.5),buf=c.createBuffer(1,len,c.sampleRate),a=buf.getChannelData(0);
+    for(let i=0;i<len;i++)a[i]=(Math.random()*2-1)*(1-i/len)*(.18+.82*Math.random());
+    const s=c.createBufferSource();s.buffer=buf;const f=c.createBiquadFilter();f.type="lowpass";f.frequency.value=2200;
+    const g=c.createGain();g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(.16,c.currentTime+.04);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.48);
+    s.connect(f);f.connect(g);g.connect(c.destination);s.start();s.stop(c.currentTime+.52);setTimeout(()=>c.close().catch(()=>{}),800)
+  }catch(e){console.warn("Som bloqueado pelo navegador",e)}
+}
+function addPinAt(e){
+  if(!editMode||!placing)return;
+  const pos=mapPoint(e.clientX,e.clientY);
+  const p=cleanPin({id:newId(),x:pos.x,y:pos.y,title:"Novo lugar",visibility:"hidden"});
+  data.pins.push(p);selected=p.id;placing=false;commitGM("Pin colocado. Edite-o no painel.")
+}
+el.area.addEventListener("click",addPinAt);
+el.add.addEventListener("click",()=>{placing=!placing;el.add.classList.toggle("active",placing);say(placing?"Clique no mapa para colocar o pin.":"Modo de colocação cancelado.")});
+$("#close").addEventListener("click",()=>OBR.modal.close(MODAL));
+$("#hideSide").addEventListener("click",()=>{selected="";el.side.classList.add("hidden")});
+el.img.addEventListener("load",()=>{positionMarker();renderPins()});
+window.addEventListener("resize",()=>{positionMarker();renderPins()});
+function drawMarker(x,y){const d=data||shared;if(!d)return;d.marker.x=x;d.marker.y=y;positionMarker()}
+function queueWrite(){
+  clearTimeout(writeTimer);
+  writeTimer=setTimeout(async()=>{
+    try{
+      if(isGM){saveLocal();await savePublic()}
+      else{
+        const meta=await OBR.scene.getMetadata(),next=fromPublic(meta[KEY]||shared||{});
+        next.marker.x=shared.marker.x;next.marker.y=shared.marker.y;
+        await OBR.scene.setMetadata({[KEY]:publicView(next)})
+      }
+    }catch(e){console.error(e);say("Não consegui atualizar a posição do grupo.")}
+  },140)
+}
+el.marker.addEventListener("pointerdown",e=>{if(el.marker.classList.contains("hidden"))return;e.preventDefault();dragging=true;el.marker.classList.add("drag");el.marker.setPointerCapture(e.pointerId)});
+el.marker.addEventListener("pointermove",e=>{if(!dragging)return;const p=mapPoint(e.clientX,e.clientY);drawMarker(p.x,p.y);queueWrite()});
+function endDrag(){if(!dragging)return;dragging=false;el.marker.classList.remove("drag");queueWrite();say("Posição do grupo atualizada.")}
+el.marker.addEventListener("pointerup",endDrag);el.marker.addEventListener("pointercancel",endDrag);
+
+OBR.onReady(async()=>{
+  try{
+    roomId=OBR.room.id;isGM=(await OBR.player.getRole())==="GM";editMode=isGM&&requestedMode==="edit";
+    if(!(await OBR.scene.isReady())){el.placeholder.textContent="Abra uma cena do Owlbear para carregar o mapa.";return}
+    const meta=await OBR.scene.getMetadata();shared=meta[KEY]?fromPublic(meta[KEY]):null;
+    if(isGM){
+      try{data=normalize(JSON.parse(localStorage.getItem(key())||"null")||shared||{})}catch(e){data=normalize(shared||{})}
+      if(shared?.marker){data.marker.x=shared.marker.x;data.marker.y=shared.marker.y}
+      saveLocal()
+    }else data=shared;
+    if(!data&&!shared){el.placeholder.textContent="O mestre ainda não configurou um mapa para esta cena."}
+    if(editMode)el.add.classList.remove("hidden");
+    render();replay();
+    OBR.scene.onMetadataChange(m=>{
+      if(!m[KEY])return;
+      shared=fromPublic(m[KEY]);
+      if(isGM&&data){
+        if(!dragging&&shared.marker){data.marker.x=shared.marker.x;data.marker.y=shared.marker.y;saveLocal();positionMarker()}
+      }else if(!dragging){data=shared;render()}
+    })
+  }catch(e){console.error(e);el.placeholder.textContent="Não consegui carregar o mapa. Abra o Atlas em uma sala do Owlbear."}
+});
+</script>
+</body>
+</html>
