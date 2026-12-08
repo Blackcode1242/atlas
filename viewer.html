@@ -250,6 +250,14 @@ function renderCoverLayer(){
       const pts=e.points.map(p=>({x:p[0]*w,y:p[1]*h}));if(pts.length<2)return;
       const path=svgNode("path",{d:"M "+pts.map(p=>p.x+" "+p.y).join(" L "),fill:"none",stroke:"black","stroke-width":Math.max(8,minDim*e.width),"stroke-linecap":"round","stroke-linejoin":"round"});
       mask.append(path);
+      if(e.id===animateEraseId)requestAnimationFrame(()=>{
+        try{
+          const len=Math.max(1,path.getTotalLength());
+          path.setAttribute("stroke-dasharray",len);
+          path.setAttribute("stroke-dashoffset",len);
+          path.animate([{strokeDashoffset:len},{strokeDashoffset:0}],{duration:900,easing:"cubic-bezier(.55,0,.25,1)",fill:"both"})
+        }catch(err){}
+      });
     }));
     defs.append(mask);el.coverLayer.append(defs);
     const group=svgNode("g",{mask:"url(#atlasCoverUnionMask)"});
@@ -259,17 +267,7 @@ function renderCoverLayer(){
       svgNode("rect",{x:0,y:0,width:w,height:h,fill:"url(#atlasGraphitePattern)",opacity:.98})
     );
     el.coverLayer.append(group);
-    if(animateEraseId){
-      const erasure= covers.flatMap(c=>c.erasures||[]).find(e=>e.id===animateEraseId);
-      if(erasure){
-        requestAnimationFrame(()=>{
-          const overlay=el.coverLayer.querySelector("g");
-          if(!overlay)return;
-          // Fade the newly revealed stroke region with a soft eraser-like finish.
-          overlay.animate([{opacity:1,filter:"blur(0px)"},{opacity:.94,filter:"blur(.25px)"},{opacity:1,filter:"blur(0px)"}],{duration:850,easing:"ease-out"})
-        })
-      }
-    }
+
   }
   el.labelLayer.innerHTML="";
   (data||shared)?.mapLabels?.forEach(l=>{
