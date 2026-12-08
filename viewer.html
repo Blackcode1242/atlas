@@ -27,6 +27,13 @@ button{font:inherit;color:var(--ink);background:#292d32;border:1px solid #ffffff
 #marker{position:absolute;z-index:8;transform:translate(-50%,-50%) scale(var(--inv,1));width:64px!important;min-width:64px!important;max-width:64px!important;height:64px!important;min-height:64px!important;max-height:64px!important;overflow:hidden;box-sizing:border-box;flex:none;border:0;border-radius:0;background:transparent;color:#e6e8eb;display:flex;align-items:center;justify-content:center;font-size:30px;cursor:grab;touch-action:none;box-shadow:none;animation:markerFloat 3.2s ease-in-out infinite}
 #marker img{display:block;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain;border:0;border-radius:0;pointer-events:none;filter:drop-shadow(0 3px 5px #000a)}#marker.drag{cursor:grabbing;animation:none;scale:1.12}
 @keyframes markerFloat{0%,100%{translate:0 0}50%{translate:0 -4px}}
+ @keyframes mapReveal{from{opacity:0;filter:blur(5px) drop-shadow(0 18px 36px #000b)}to{opacity:1;filter:drop-shadow(0 18px 36px #000b)}}
+ @keyframes markerSpawn{0%{opacity:0;scale:.12;translate:0 -22px}70%{opacity:1;scale:1.13;translate:0 2px}100%{opacity:1;scale:1;translate:0 0}}
+ .spawning #mapImg{animation:mapReveal .72s ease-out both}
+ .spawning #centerTitle{animation:mapReveal .72s ease-out both}
+ .spawning .pin{animation:pinPop .62s cubic-bezier(.2,1.55,.45,1) both;animation-delay:calc(var(--i,0)*90ms)}
+ .spawning #marker{animation:markerSpawn .72s cubic-bezier(.2,1.45,.45,1) both,markerFloat 3.2s ease-in-out .72s infinite}
+
 #centerTitle{position:absolute;z-index:6;left:50%;top:66px;transform:translateX(-50%);max-width:min(80vw,800px);padding:15px 28px 17px;text-align:center;pointer-events:none;background:radial-gradient(ellipse, #14171acc 0%,#14171a78 58%,transparent 100%);color:#f0f1f2;text-shadow:0 3px 12px #000,0 0 28px #000;white-space:nowrap}
 #centerTitle strong{display:block;font:small-caps 600 clamp(23px,4vw,48px)/1.08 Georgia,"Times New Roman",serif;letter-spacing:.17em;overflow:hidden;text-overflow:ellipsis}
 #centerTitle .ornament{display:block;font-size:11px;letter-spacing:.35em;color:#c8d1d6;margin:0 0 7px}
@@ -201,10 +208,13 @@ let openToken=0;
 async function replay(){
   const style=(data||shared)?.animation||"fold",token=++openToken;
   if(matchMedia("(prefers-reduced-motion:reduce)").matches){renderPins();return}
+  el.view.classList.remove("spawning");
   el.view.classList.add("opening");const anims=buildRig(style);playSound(false);
   try{await Promise.all(anims.map(a=>a.finished))}catch(e){}
   if(token!==openToken)return;
-  el.view.classList.remove("opening");el.rig.innerHTML="";layout();positionMarker();renderPins()
+  el.view.classList.remove("opening");el.rig.innerHTML="";layout();positionMarker();
+  el.view.classList.add("spawning");renderPins();
+  setTimeout(()=>{if(token===openToken)el.view.classList.remove("spawning")},Math.min(2600,1500+(data||shared)?.pins?.length*90||0))
 }
 function noise(ctx,duration){
   const length=Math.floor(ctx.sampleRate*duration),buffer=ctx.createBuffer(1,length,ctx.sampleRate),samples=buffer.getChannelData(0);let previous=0;
