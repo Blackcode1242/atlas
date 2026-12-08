@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Atlas</title>
 <style>
-:root{color-scheme:dark;--bg:#201d29;--panel:#2d2938;--line:#4c465b;--text:#f4eee6;--muted:#bdb5c3;--gold:#e7c27f}
+:root{color-scheme:dark;--bg:#202226;--panel:#2a2d31;--line:#454a50;--text:#e7e9ec;--muted:#adb2b8;--accent:#92a3ad}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,sans-serif}
-main{padding:16px;display:grid;gap:12px}.brand{font-weight:800;letter-spacing:.12em;color:var(--gold);font-size:16px}.sub{color:var(--muted);font-size:12px;margin:2px 0 4px}
+main{padding:16px;display:grid;gap:12px} .brand{font-weight:800;letter-spacing:.12em;color:#cbd2d7;font-size:16px}.sub{color:var(--muted);font-size:12px;margin:2px 0 4px}
 label{display:block;color:var(--muted);font-size:12px;margin:7px 0 4px}
-input,select,button{font:inherit;border-radius:7px}input,select{width:100%;padding:8px;background:#17151f;color:var(--text);border:1px solid var(--line)}
-button{padding:8px 10px;border:1px solid var(--line);color:var(--text);background:#3a3547;cursor:pointer}button:hover{filter:brightness(1.16)}button.primary{background:#775b3e;border-color:#ab895f}
+input,select,button{font:inherit;border-radius:7px}input,select{width:100%;padding:8px;background:#191b1f;color:var(--text);border:1px solid var(--line)}
+button{padding:8px 10px;border:1px solid var(--line);color:var(--text);background:#34383d;cursor:pointer}button:hover{filter:brightness(1.16)}button.primary{background:#48535b;border-color:#6d7a83}
 .row{display:flex;gap:7px}.row>*{flex:1}.row button{white-space:nowrap}
-#preview{height:92px;display:flex;align-items:center;justify-content:center;background:#17151f;border:1px dashed var(--line);border-radius:8px;color:var(--muted);overflow:hidden}
-#preview img{max-width:100%;max-height:100%;object-fit:contain}.status{min-height:16px;font-size:11px;color:#b9d4a1}
+#preview{height:92px;display:flex;align-items:center;justify-content:center;background:#191b1f;border:1px dashed var(--line);border-radius:8px;color:var(--muted);overflow:hidden}
+#preview img{max-width:100%;max-height:100%;object-fit:contain}.status{min-height:16px;font-size:11px;color:#b8c8ce}
 #setup,#viewerActions{display:grid;gap:8px}.divider{border:0;border-top:1px solid var(--line);width:100%;margin:2px 0}
 .hidden{display:none!important}
 </style>
@@ -28,7 +28,6 @@ button{padding:8px 10px;border:1px solid var(--line);color:var(--text);backgroun
     <hr class="divider">
     <div class="row"><button id="editPins" class="primary">Editar pins</button><button id="openPreview">Abrir mapa</button></div>
     <div class="status" id="status"></div>
-    <div class="sub">A configuração dos pins abre em tela cheia. Os jogadores abrem o mapa pelo ícone do Atlas.</div>
   </section>
   <section id="viewerActions" class="hidden">
     <div class="sub">Abrindo o mapa da sala…</div>
@@ -38,10 +37,8 @@ button{padding:8px 10px;border:1px solid var(--line);color:var(--text);backgroun
 </main>
 <script type="module">
 import OBR,{buildImageUpload} from "https://esm.sh/@owlbear-rodeo/sdk@3";
-const KEY="com.atlas/exploration", LOCAL="atlas:gm:v2:";
-const $=s=>document.querySelector(s);
-const BASE=new URL("./",location.href).href;
-const MODAL="com.atlas/viewer";
+const KEY="com.atlas/exploration",LOCAL="atlas:gm:v2:";
+const $=s=>document.querySelector(s),BASE=new URL("./",location.href).href,MODAL="com.atlas/viewer";
 let isGM=false,roomId="",data={version:1,title:"",mapUrl:"",animation:"fold",marker:{url:"",x:.5,y:.55},pins:[]};
 function localKey(){return LOCAL+roomId}
 function normalize(d){const x=Object.assign({version:1,title:"",mapUrl:"",animation:"fold",marker:{url:"",x:.5,y:.55},pins:[]},d||{});x.marker=Object.assign({url:"",x:.5,y:.55},x.marker||{});x.pins=Array.isArray(x.pins)?x.pins:[];return x}
@@ -49,28 +46,10 @@ function publicView(d){return {version:1,title:d.title||"",mapUrl:d.mapUrl||"",a
 function say(t){$("#status").textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>$("#status").textContent="",2800)}
 function saveLocal(){try{localStorage.setItem(localKey(),JSON.stringify(data))}catch(e){say("Não consegui salvar neste navegador.")}}
 async function publish(){try{await OBR.scene.setMetadata({[KEY]:publicView(data)})}catch(e){console.error(e);say("Não consegui salvar o mapa na cena.")}}
-function fill(){
-  $("#mapTitle").value=data.title||"";$("#animation").value=data.animation||"fold";
-  const p=$("#preview");p.innerHTML="";
-  if(data.mapUrl){const img=document.createElement("img");img.src=data.mapUrl;img.alt="Prévia do mapa";p.append(img)}else p.textContent="Nenhum mapa selecionado";
-  const m=$("#markerPreview");m.innerHTML=data.marker?.url?"Marcador selecionado":"Marcador padrão";
-  if(data.marker?.url){const img=document.createElement("img");img.src=data.marker.url;img.alt="";img.style.cssText="width:28px;height:28px;object-fit:cover;border-radius:50%;vertical-align:middle;margin-right:6px";m.prepend(img)}
-}
-async function chooseImage(type){
-  try{
-    const downloads=await OBR.assets.downloadImages(false,undefined,type);
-    const chosen=Array.isArray(downloads)?downloads[0]:downloads;
-    const url=chosen?.image?.url||chosen?.url||"";
-    if(url)return url;
-    say("Nenhuma imagem foi selecionada.");
-  }catch(e){console.error(e);say("A biblioteca de imagens não abriu. Confira se o Atlas está dentro do Owlbear.")}
-  return "";
-}
+function fill(){ $("#mapTitle").value=data.title||"";$("#animation").value=data.animation||"fold";const p=$("#preview");p.innerHTML="";if(data.mapUrl){const img=document.createElement("img");img.src=data.mapUrl;img.alt="Prévia do mapa";p.append(img)}else p.textContent="Nenhum mapa selecionado";const m=$("#markerPreview");m.innerHTML=data.marker?.url?"Marcador selecionado":"Marcador padrão";if(data.marker?.url){const img=document.createElement("img");img.src=data.marker.url;img.alt="";img.style.cssText="width:28px;height:28px;object-fit:contain;vertical-align:middle;margin-right:6px";m.prepend(img)}}
+async function chooseImage(type){try{const downloads=await OBR.assets.downloadImages(false,undefined,type),chosen=Array.isArray(downloads)?downloads[0]:downloads,url=chosen?.image?.url||chosen?.url||"";if(url)return url;say("Nenhuma imagem foi selecionada.")}catch(e){console.error(e);say("A biblioteca de imagens não abriu. Confira se o Atlas está dentro do Owlbear.")}return ""}
 function save(){data=normalize(data);saveLocal();publish();fill();say("Configuração salva.")}
-async function openMap(mode){
-  try{await OBR.modal.open({id:MODAL,url:BASE+"viewer.html?mode="+mode,fullScreen:true,hidePaper:true})}
-  catch(e){console.error(e);$("#playerStatus").textContent="Não consegui abrir o mapa. Feche e tente novamente."}
-}
+async function openMap(mode){try{await OBR.modal.open({id:MODAL,url:BASE+"viewer.html?mode="+mode,fullScreen:true,hidePaper:true})}catch(e){console.error(e);$("#playerStatus").textContent="Não consegui abrir o mapa. Feche e tente novamente."}}
 $("#mapTitle").addEventListener("change",()=>{data.title=$("#mapTitle").value.trim();save()});
 $("#animation").addEventListener("change",()=>{data.animation=$("#animation").value;save()});
 $("#chooseMap").addEventListener("click",async()=>{const url=await chooseImage("MAP");if(url){data.mapUrl=url;save()}});
@@ -78,40 +57,13 @@ $("#chooseMarker").addEventListener("click",async()=>{const url=await chooseImag
 $("#uploadMap").addEventListener("click",()=>$("#mapFile").click());
 $("#mapFile").addEventListener("change",async e=>{
   const file=e.target.files?.[0];e.target.value="";if(!file)return;
-  try{
-    const bytes=await file.arrayBuffer();
-    const safeFile=new File([bytes],file.name,{type:file.type});
-    await OBR.assets.uploadImages([buildImageUpload(safeFile).build()],"MAP");
-    say("Imagem enviada. Escolha-a na biblioteca para usar no mapa.");
-    const url=await chooseImage("MAP");
-    if(url){data.mapUrl=url;save()}
-  }catch(err){console.error(err);say("Não consegui enviar a imagem para a biblioteca.")}
+  try{const bytes=await file.arrayBuffer(),safeFile=new File([bytes],file.name,{type:file.type});await OBR.assets.uploadImages([buildImageUpload(safeFile).build()],"MAP");say("Imagem enviada. Escolha-a na biblioteca para usar no mapa.");const url=await chooseImage("MAP");if(url){data.mapUrl=url;save()}}
+  catch(err){console.error(err);say("Não consegui enviar a imagem para a biblioteca.")}
 });
 $("#editPins").addEventListener("click",()=>openMap("edit"));
 $("#openPreview").addEventListener("click",()=>openMap("view"));
 $("#openPlayer").addEventListener("click",()=>openMap("view"));
-
-OBR.onReady(async()=>{
-  try{
-    roomId=OBR.room.id;
-    isGM=(await OBR.player.getRole())==="GM";
-    const ready=await OBR.scene.isReady();
-    if(!ready){$("#roleText").textContent="Abra uma cena para configurar o Atlas.";return}
-    const meta=await OBR.scene.getMetadata();
-    const shared=meta[KEY]||null;
-    if(isGM){
-      try{data=normalize(JSON.parse(localStorage.getItem(localKey())||"null")||shared||{})}catch(e){data=normalize(shared||{})}
-      if(shared?.marker){data.marker.x=shared.marker.x;data.marker.y=shared.marker.y}
-      $("#roleText").textContent="Configuração do mestre";
-      $("#setup").classList.remove("hidden");fill();saveLocal();
-      OBR.scene.onMetadataChange(m=>{if(m[KEY]?.marker){data.marker.x=m[KEY].marker.x;data.marker.y=m[KEY].marker.y;saveLocal()}});
-    }else{
-      $("#roleText").textContent="Mapa compartilhado";
-      $("#viewerActions").classList.remove("hidden");
-      await openMap("view");
-    }
-  }catch(e){console.error(e);$("#roleText").textContent="Abra o Atlas dentro de uma sala do Owlbear."}
-});
+OBR.onReady(async()=>{try{roomId=OBR.room.id;isGM=(await OBR.player.getRole())==="GM";if(!(await OBR.scene.isReady())){$("#roleText").textContent="Abra uma cena para configurar o Atlas.";return}const meta=await OBR.scene.getMetadata(),shared=meta[KEY]||null;if(isGM){try{data=normalize(JSON.parse(localStorage.getItem(localKey())||"null")||shared||{})}catch(e){data=normalize(shared||{})}if(shared?.marker){data.marker.x=shared.marker.x;data.marker.y=shared.marker.y}$("#roleText").textContent="Configuração do mestre";$("#setup").classList.remove("hidden");fill();saveLocal();OBR.scene.onMetadataChange(m=>{if(m[KEY]?.marker){data.marker.x=m[KEY].marker.x;data.marker.y=m[KEY].marker.y;saveLocal()}})}else{$("#roleText").textContent="Mapa compartilhado";$("#viewerActions").classList.remove("hidden");await openMap("view")}}catch(e){console.error(e);$("#roleText").textContent="Abra o Atlas dentro de uma sala do Owlbear."}});
 </script>
 </body>
 </html>
