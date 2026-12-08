@@ -24,8 +24,8 @@ button{font:inherit;color:var(--ink);background:#292d32;border:1px solid #ffffff
 .pin.sel svg,.pin:hover svg,.pin:focus-visible svg{filter:drop-shadow(0 0 5px #ffdb8d) drop-shadow(0 4px 7px #000e)}
 .pin:focus-visible{outline:none}
 @keyframes pinBob{0%,100%{margin-top:0}50%{margin-top:-3px}}50%{margin-top:-4px}}
-#marker{position:absolute;z-index:8;transform:translate(-50%,-50%);width:56px;height:56px;border:0;border-radius:0;background:transparent;color:#e6e8eb;display:flex;align-items:center;justify-content:center;font-size:30px;cursor:grab;touch-action:none;box-shadow:none;animation:markerFloat 3.2s ease-in-out infinite}
-#marker img{display:block;width:100%;height:100%;object-fit:contain;border:0;border-radius:0;filter:drop-shadow(0 3px 5px #000a)}#marker.drag{cursor:grabbing;animation:none;scale:1.12}
+#marker{position:absolute;z-index:8;transform:translate(-50%,-50%);width:56px!important;min-width:56px!important;max-width:56px!important;height:56px!important;min-height:56px!important;max-height:56px!important;overflow:hidden;box-sizing:border-box;flex:none;border:0;border-radius:0;background:transparent;color:#e6e8eb;display:flex;align-items:center;justify-content:center;font-size:30px;cursor:grab;touch-action:none;box-shadow:none;animation:markerFloat 3.2s ease-in-out infinite}
+#marker img{display:block;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain;border:0;border-radius:0;pointer-events:none;filter:drop-shadow(0 3px 5px #000a)}#marker.drag{cursor:grabbing;animation:none;scale:1.12}
 @keyframes markerFloat{0%,100%{translate:0 0}50%{translate:0 -4px}}
 #centerTitle{position:absolute;z-index:6;left:50%;top:66px;transform:translateX(-50%);max-width:min(80vw,800px);padding:15px 28px 17px;text-align:center;pointer-events:none;background:radial-gradient(ellipse, #14171acc 0%,#14171a78 58%,transparent 100%);color:#f0f1f2;text-shadow:0 3px 12px #000,0 0 28px #000;white-space:nowrap}
 #centerTitle strong{display:block;font:small-caps 600 clamp(23px,4vw,48px)/1.08 Georgia,"Times New Roman",serif;letter-spacing:.17em;overflow:hidden;text-overflow:ellipsis}
@@ -73,7 +73,7 @@ label{display:block;font-size:11px;color:var(--muted);margin:9px 0 4px}input,sel
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
 const KEY="com.atlas/exploration",LOCAL="atlas:gm:v2:",OLD_LOCAL="atlas:gm:v1:",MODAL="com.atlas/viewer";
 const $=s=>document.querySelector(s),params=new URLSearchParams(location.search),requestedMode=params.get("mode")||"view";
-let isGM=false,editMode=false,roomId="",data=null,shared=null,selected="",placing=false,dragging=false,writeTimer,pinnedTooltip="";
+let isGM=false,editMode=false,roomId="",data=null,shared=null,selected="",placing=false,dragging=false,writeTimer,pinnedTooltip="",metadataQueue=Promise.resolve();
 const zoom={level:1,x:0,y:0};let panning=false,panStart=null,pendingOpening=false,dragOffset={x:0,y:0};
 const el={view:$("#view"),area:$("#mapArea"),stage:$("#mapStage"),art:$("#mapArt"),img:$("#mapImg"),placeholder:$("#placeholder"),pins:$("#pins"),marker:$("#marker"),center:$("#centerTitle"),city:$("#cityName"),title:$("#mapTitle"),side:$("#side"),sideTitle:$("#sideTitle"),content:$("#sideContent"),add:$("#addPin"),toast:$("#toast"),zoomLevel:$("#zoomLevel"),sound:$("#soundToggle"),hover:$("#hoverCard"),hoverTitle:$("#hoverTitle"),hoverDescription:$("#hoverDescription")};
 function cleanPin(p){return {id:String(p.id||newId()),x:clamp(Number.isFinite(+p.x)?+p.x:.5,0,1),y:clamp(Number.isFinite(+p.y)?+p.y:.5,0,1),title:String(p.title||"Novo lugar"),visibility:["hidden","unknown","revealed"].includes(p.visibility)?p.visibility:"hidden",description:String(p.description||""),gmNotes:String(p.gmNotes||"")}}
@@ -85,8 +85,8 @@ function fromPublic(d){return normalize(d||{})}
 function publicView(d){return {version:1,title:d.title||"",mapUrl:d.mapUrl||"",animation:d.animation||"fold",marker:{url:d.marker.url||"",x:d.marker.x,y:d.marker.y},pins:d.pins.filter(p=>p.visibility!=="hidden").map(p=>({id:p.id,x:p.x,y:p.y,title:p.title,visibility:p.visibility,description:p.visibility==="revealed"?p.description:""}))}}
 function say(t){el.toast.textContent=t;el.toast.classList.add("show");clearTimeout(say.timer);say.timer=setTimeout(()=>el.toast.classList.remove("show"),2300)}
 function saveLocal(){try{localStorage.setItem(key(),JSON.stringify(data))}catch(e){say("Não foi possível salvar as notas privadas do mestre.")}}
-async function savePublic(){try{await OBR.scene.setMetadata({[KEY]:publicView(data)});shared=publicView(data)}catch(e){console.error(e);say("Não foi possível sincronizar o mapa na cena.")}}
-function commitGM(msg){data=normalize(data);saveLocal();savePublic();render();if(msg)say(msg)}
+async function savePublic(){try{await OBR.scene.setMetadata({[KEY]:publicView(data)});shared=publicView(data);return true}catch(e){console.error(e);say("Não foi possível sincronizar o mapa na cena.");return false}}
+function commitGM(msg){data=normalize(data);saveLocal();render();metadataQueue=metadataQueue.catch(()=>{}).then(async()=>{const ok=await savePublic();if(msg)say(ok?msg:"Alterações salvas localmente, mas a cena não sincronizou.")});return metadataQueue}
 function imageRect(){const r=el.img.getBoundingClientRect();if(!el.img.classList.contains("hidden")&&r.width>0&&r.height>0)return r;return el.area.getBoundingClientRect()}
 function localPoint(p){const r=imageRect(),stage=el.stage.getBoundingClientRect();const sx=r.left+p.x*r.width,sy=r.top+p.y*r.height;return {x:(sx-stage.left)/zoom.level,y:(sy-stage.top)/zoom.level}}
 function point(p){const q=localPoint(p);return {x:q.x,y:q.y}}
@@ -184,19 +184,25 @@ el.add.addEventListener("click",()=>{placing=!placing;el.add.classList.toggle("a
 $("#zoomIn").addEventListener("click",()=>setZoom(zoom.level*1.25));
 $("#zoomOut").addEventListener("click",()=>setZoom(zoom.level/1.25));
 $("#zoomReset").addEventListener("click",()=>{zoom.level=1;zoom.x=0;zoom.y=0;applyTransform();positionMarker();renderPins()});
-$("#close").addEventListener("click",()=>OBR.modal.close(MODAL));
+$("#close").addEventListener("click",async()=>{await flushWrites();await OBR.modal.close(MODAL)});
 $("#hideSide").addEventListener("click",()=>{selected="";el.side.classList.add("hidden")});
 el.sound.addEventListener("click",()=>playSound(true));
 el.img.addEventListener("load",()=>{positionMarker();renderPins();if(pendingOpening){pendingOpening=false;replay()}});
 window.addEventListener("resize",()=>{positionMarker();renderPins()});
 function drawMarker(x,y){const d=data||shared;if(!d)return;d.marker.x=x;d.marker.y=y;positionMarker()}
+async function persistMarker(){
+  try{
+    const current=data||shared;if(!current?.marker)return;
+    if(isGM){saveLocal();await savePublic()}
+    else{const meta=await OBR.scene.getMetadata(),next=fromPublic(meta[KEY]||shared||{});next.marker.x=current.marker.x;next.marker.y=current.marker.y;await OBR.scene.setMetadata({[KEY]:publicView(next)})}
+  }catch(e){console.error(e);say("Não consegui atualizar a posição do grupo.")}
+}
 function queueWrite(){
-  clearTimeout(writeTimer);writeTimer=setTimeout(async()=>{
-    try{
-      if(isGM){saveLocal();await savePublic()}
-      else{const meta=await OBR.scene.getMetadata(),next=fromPublic(meta[KEY]||shared||{});next.marker.x=shared.marker.x;next.marker.y=shared.marker.y;await OBR.scene.setMetadata({[KEY]:publicView(next)})}
-    }catch(e){console.error(e);say("Não consegui atualizar a posição do grupo.")}
-  },140)
+  clearTimeout(writeTimer);writeTimer=setTimeout(()=>{writeTimer=null;metadataQueue=metadataQueue.catch(()=>{}).then(persistMarker)},140)
+}
+async function flushWrites(){
+  if(writeTimer){clearTimeout(writeTimer);writeTimer=null;metadataQueue=metadataQueue.catch(()=>{}).then(persistMarker)}
+  await metadataQueue
 }
 el.marker.addEventListener("pointerdown",e=>{if(el.marker.classList.contains("hidden"))return;e.preventDefault();const r=el.marker.getBoundingClientRect();dragOffset={x:e.clientX-(r.left+r.width/2),y:e.clientY-(r.top+r.height/2)};dragging=true;el.marker.classList.add("drag");el.marker.setPointerCapture(e.pointerId)});
 el.marker.addEventListener("pointermove",e=>{if(!dragging)return;const p=mapPoint(e.clientX-dragOffset.x,e.clientY-dragOffset.y);drawMarker(p.x,p.y);queueWrite()});
