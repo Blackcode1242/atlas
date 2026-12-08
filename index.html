@@ -83,7 +83,7 @@ function normalizeData(d){
   const x=Object.assign(emptyData(),d||{});
   x.title=String(x.title||""); x.mapUrl=validImageUrl(x.mapUrl); x.animation=["fold","slide","fade"].includes(x.animation)?x.animation:"fold";
   x.marker=Object.assign({url:"",x:.5,y:.55},x.marker||{}); x.marker.url=validImageUrl(x.marker.url);
-  x.marker.x=clamp(+x.marker.x||.5,0,1); x.marker.y=clamp(+x.marker.y||.55,0,1);
+  x.marker.x=clamp(Number.isFinite(+x.marker.x)?+x.marker.x:.5,0,1); x.marker.y=clamp(Number.isFinite(+x.marker.y)?+x.marker.y:.55,0,1);
   x.pins=Array.isArray(x.pins)?x.pins.map(cleanPin):[];
   return x;
 }
