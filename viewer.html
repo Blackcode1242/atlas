@@ -231,51 +231,10 @@ function renderCoverLayer(){
   const covers=(data||shared)?.covers||[];
   if(covers.length){
     const defs=svgNode("defs");
-
-    // One map-sized texture: random hand-drawn hatching replaces the visibly tiled 34px pattern.
-    const pattern=svgNode("pattern",{
-      id:"atlasGraphitePattern",
-      patternUnits:"userSpaceOnUse",
-      patternContentUnits:"userSpaceOnUse",
-      x:0,y:0,width:w,height:h
-    });
-    let seed=0x4a71c3;
-    const random=()=>{
-      seed=(seed*1664525+1013904223)>>>0;
-      return seed/4294967296
-    };
-    const directions=[-.82,.82,-.12,1.44];
-    const addHatching=(count,light)=>{
-      for(let i=0;i<count;i++){
-        const x=random()*w,y=random()*h;
-        const angle=directions[Math.floor(random()*directions.length)]+(random()-.5)*.62;
-        const length=minDim*(.016+random()*.078);
-        const nx=-Math.sin(angle),ny=Math.cos(angle);
-        const dx=Math.cos(angle),dy=Math.sin(angle);
-        const bend=(random()-.5)*minDim*.018;
-        const x2=x+dx*length,y2=y+dy*length;
-        const cx=x+dx*length*.52+nx*bend;
-        const cy=y+dy*length*.52+ny*bend;
-        const width=minDim*(light?.00065+.00085*random():.00105+.00155*random());
-        const stroke=light?"#c9c3b9":"#111214";
-        const opacity=light?.075+.19*random():.30+.43*random();
-        pattern.append(svgNode("path",{
-          d:"M "+x.toFixed(1)+" "+y.toFixed(1)+" Q "+cx.toFixed(1)+" "+cy.toFixed(1)+" "+x2.toFixed(1)+" "+y2.toFixed(1),
-          fill:"none",stroke,"stroke-width":Math.max(.55,width),
-          "stroke-linecap":"round","stroke-linejoin":"round",opacity:opacity.toFixed(3)
-        }))
-      }
-    };
-    const density=Math.max(.8,(w*h)/(minDim*minDim));
-    addHatching(Math.round(570*density),false);
-    addHatching(Math.round(390*density),true);
-    defs.append(pattern);
-
     const mask=svgNode("mask",{id:"atlasCoverUnionMask",maskUnits:"userSpaceOnUse",x:0,y:0,width:w,height:h});
     mask.append(svgNode("rect",{x:0,y:0,width:w,height:h,fill:"black"}));
 
-    // Erasures belong to each cover. Apply them immediately after that cover,
-    // so a later/new cover can paint over a previously revealed area again.
+    // Each new cover paints over the erasures belonging to older covers.
     covers.forEach(c=>{
       const d=coverGeometry(c);
       if(!d)return;
@@ -300,13 +259,81 @@ function renderCoverLayer(){
         })
       })
     });
-    defs.append(mask);el.coverLayer.append(defs);
+    defs.append(mask);
+
     const group=svgNode("g",{mask:"url(#atlasCoverUnionMask)"});
-    group.append(
-      svgNode("rect",{x:0,y:0,width:w,height:h,fill:"#242426",opacity:.94}),
-      svgNode("rect",{x:0,y:0,width:w,height:h,fill:"url(#atlasGraphitePattern)",opacity:.98})
-    );
-    el.coverLayer.append(group)
+    group.append(svgNode("rect",{x:0,y:0,width:w,height:h,fill:"#292a2b",opacity:.86}));
+
+    // Chalk-like zig-zag strokes: varied length/pressure, softly faded ends and loose powder.
+    let seed=0x7c4a21;
+    const random=()=>{
+      seed=(seed*1664525+1013904223)>>>0;
+      return seed/4294967296
+    };
+    let strokeIndex=0;
+    const addChalkStroke=(pts,width,opacity)=>{
+      if(pts.length<3)return;
+      const first=pts[0],last=pts[pts.length-1];
+      const id="atlasChalkFade"+(strokeIndex++);
+      const grad=svgNode("linearGradient",{
+        id,gradientUnits:"userSpaceOnUse",
+        x1:first.x,y1:first.y,x2:last.x,y2:last.y
+      });
+      [[0,.015],[.08,.26],[.22,.62],[.5,.82],[.78,.62],[.92,.26],[1,.012]].forEach(([offset,alpha])=>{
+        grad.append(svgNode("stop",{offset:offset*100+"%","stop-color":"#e8e2d6","stop-opacity":(alpha*opacity).toFixed(3)}))
+      });
+      defs.append(grad);
+      const d="M "+pts.map(p=>p.x.toFixed(1)+" "+p.y.toFixed(1)).join(" L ");
+      group.append(svgNode("path",{
+        d,fill:"none",stroke:"url(#"+id+")",
+        "stroke-width":Math.max(.7,width),
+        "stroke-linecap":"round","stroke-linejoin":"round"
+      }));
+    };
+
+    const areaScale=(w*h)/(minDim*minDim);
+    const strokeCount=Math.round(185*areaScale);
+    for(let i=0;i<strokeCount;i++){
+      const secondary=random()<.23;
+      const angle=(secondary?.48:0)+(random()-.5)*(secondary?.38:.42);
+      const dx=Math.cos(angle),dy=Math.sin(angle),nx=-dy,ny=dx;
+      const start={x:random()*w,y:random()*h};
+      const length=minDim*(.075+random()*.29);
+      const step=minDim*(.0065+random()*.008);
+      const amplitude=minDim*(.0022+random()*.0042);
+      const count=Math.max(5,Math.ceil(length/step));
+      const pts=[];
+      for(let j=0;j<=count;j++){
+        const t=j/count;
+        const taper=Math.sin(Math.PI*t);
+        const alternating=(j===0||j===count)?0:(j%2?1:-1);
+        const wobble=(random()-.5)*amplitude*.42;
+        const along=length*t;
+        const across=alternating*amplitude*(.62+.38*random())*Math.pow(Math.max(0,taper),.28)+wobble;
+        pts.push({x:start.x+dx*along+nx*across,y:start.y+dy*along+ny*across})
+      }
+      const lineWidth=minDim*(.0017+random()*.0024);
+      addChalkStroke(pts,lineWidth,.44+random()*.45);
+
+      // A faint broken edge and tiny flecks give the mark a dry, powdery chalk surface.
+      if(random()<.38){
+        const offset=minDim*(.0011+random()*.0015);
+        const dust=pts.map(p=>({x:p.x+nx*offset,y:p.y+ny*offset}));
+        addChalkStroke(dust,lineWidth*.34,.13+random()*.16)
+      }
+    }
+    const dustCount=Math.round(420*areaScale);
+    for(let i=0;i<dustCount;i++){
+      const x=random()*w,y=random()*h;
+      const radius=minDim*(.00035+random()*.0011);
+      group.append(svgNode("circle",{
+        cx:x,cy:y,r:Math.max(.35,radius),
+        fill:random()<.22?"#77736c":"#e2ddd2",
+        opacity:(.035+random()*.105).toFixed(3)
+      }))
+    }
+
+    el.coverLayer.append(defs,group)
   }
   el.labelLayer.innerHTML="";
   (data||shared)?.mapLabels?.forEach(l=>{
