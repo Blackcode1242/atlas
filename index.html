@@ -39,18 +39,27 @@ button{padding:8px 10px;border:1px solid var(--line);color:var(--text);backgroun
 import OBR,{buildImageUpload} from "https://esm.sh/@owlbear-rodeo/sdk@3";
 const KEY="com.atlas/exploration",LOCAL="atlas:gm:v2:",OLD_LOCAL="atlas:gm:v1:";
 const $=s=>document.querySelector(s),BASE=new URL("./",location.href).href,MODAL="com.atlas/viewer";
-let isGM=false,roomId="",data={version:1,title:"",mapUrl:"",animation:"fold",marker:{url:"",x:.5,y:.55},pins:[],covers:[],mapLabels:[],coverRevealEvent:null};
+let isGM=false,roomId="",data={version:1,title:"",mapUrl:"",animation:"fold",marker:{url:"",x:.5,y:.55},pins:[],mapLabels:[]};
 function localKey(){return LOCAL+roomId}function oldLocalKey(){return OLD_LOCAL+roomId}
-function normalize(d){const x=Object.assign({version:1,title:"",mapUrl:"",animation:"fold",marker:{url:"",x:.5,y:.55},pins:[],covers:[],mapLabels:[]},d||{});if(x.animation==="fade")x.animation="accordion";if(!["fold","slide","accordion"].includes(x.animation))x.animation="fold";x.marker=Object.assign({url:"",x:.5,y:.55},x.marker||{});x.pins=Array.isArray(x.pins)?x.pins:[];x.covers=Array.isArray(x.covers)?x.covers:[];x.mapLabels=Array.isArray(x.mapLabels)?x.mapLabels:[];x.coverRevealEvent=x.coverRevealEvent&&typeof x.coverRevealEvent.id==="string"?{id:x.coverRevealEvent.id}:null;return x}
-function publicView(d){return {version:1,title:d.title||"",mapUrl:d.mapUrl||"",animation:d.animation||"fold",marker:{url:d.marker?.url||"",x:Number.isFinite(+d.marker?.x)?+d.marker.x:.5,y:Number.isFinite(+d.marker?.y)?+d.marker.y:.55},pins:(d.pins||[]).filter(p=>p.visibility!=="hidden").map(p=>({id:p.id,x:p.x,y:p.y,title:p.title,visibility:p.visibility,description:p.visibility==="revealed"?p.description||"":""})),covers:d.covers||[],mapLabels:d.mapLabels||[],coverRevealEvent:d.coverRevealEvent||null}}
-function fresh(){try{const s=JSON.parse(localStorage.getItem(localKey())||"null");if(s){data.pins=Array.isArray(s.pins)?s.pins:data.pins;data.covers=Array.isArray(s.covers)?s.covers:data.covers;data.mapLabels=Array.isArray(s.mapLabels)?s.mapLabels:data.mapLabels;if(s.marker){data.marker.x=s.marker.x;data.marker.y=s.marker.y}}}catch(e){}}
+function normalize(d){
+  const raw=d||{};
+  const marker=Object.assign({url:"",x:.5,y:.55},raw.marker||{});
+  return {
+    version:1,title:raw.title||"",mapUrl:raw.mapUrl||"",
+    animation:raw.animation==="fade"?"accordion":(["fold","slide","accordion"].includes(raw.animation)?raw.animation:"fold"),
+    marker,pins:Array.isArray(raw.pins)?raw.pins:[],
+    mapLabels:Array.isArray(raw.mapLabels)?raw.mapLabels:[]
+  }
+}
+function publicView(d){return {version:1,title:d.title||"",mapUrl:d.mapUrl||"",animation:d.animation||"fold",marker:{url:d.marker?.url||"",x:Number.isFinite(+d.marker?.x)?+d.marker.x:.5,y:Number.isFinite(+d.marker?.y)?+d.marker.y:.55},pins:(d.pins||[]).filter(p=>p.visibility!=="hidden").map(p=>({id:p.id,x:p.x,y:p.y,title:p.title,visibility:p.visibility,description:p.visibility==="revealed"?p.description||"":""})),mapLabels:d.mapLabels||[]}}
+function fresh(){try{const s=JSON.parse(localStorage.getItem(localKey())||"null");if(s){data.pins=Array.isArray(s.pins)?s.pins:data.pins;data.mapLabels=Array.isArray(s.mapLabels)?s.mapLabels:data.mapLabels;if(s.marker){data.marker.x=s.marker.x;data.marker.y=s.marker.y}}}catch(e){}}
 function say(t){$("#status").textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>$("#status").textContent="",2800)}
 function saveLocal(){try{localStorage.setItem(localKey(),JSON.stringify(data))}catch(e){say("Não consegui salvar neste navegador.")}}
 async function publish(){try{if(!(await OBR.scene.isReady()))throw new Error("A cena ainda não está pronta.");await OBR.scene.setMetadata({[KEY]:publicView(data)});return true}catch(e){console.error(e);say("Não consegui sincronizar o mapa com a cena.");return false}}
 function fill(){ $("#mapTitle").value=data.title||"";$("#animation").value=data.animation||"fold";const p=$("#preview");p.innerHTML="";if(data.mapUrl){const img=document.createElement("img");img.src=data.mapUrl;img.alt="Prévia do mapa";p.append(img)}else p.textContent="Nenhum mapa selecionado";const m=$("#markerPreview");m.innerHTML=data.marker?.url?"Marcador selecionado":"Marcador padrão";if(data.marker?.url){const img=document.createElement("img");img.src=data.marker.url;img.alt="";img.style.cssText="width:28px;height:28px;object-fit:contain;vertical-align:middle;margin-right:6px";m.prepend(img)}}
 async function chooseImage(type){try{const downloads=await OBR.assets.downloadImages(false,undefined,type),chosen=Array.isArray(downloads)?downloads[0]:downloads,url=chosen?.image?.url||chosen?.url||"";if(url)return url;say("Nenhuma imagem foi selecionada.")}catch(e){console.error(e);say("A biblioteca de imagens não abriu. Confira se o Atlas está dentro do Owlbear.")}return ""}
 async function save(){fresh();data=normalize(data);saveLocal();const ok=await publish();fill();say(ok?"Configuração salva e compartilhada.":"Salva neste navegador, mas não sincronizou com a cena.")}
-async function openMap(mode){try{if(isGM){fresh();const ok=await publish();if(!ok)throw new Error("O mapa não foi sincronizado com a cena.")}await OBR.modal.open({id:MODAL,url:BASE+"viewer.html?v=0.5.10&mode="+mode,fullScreen:true,hidePaper:true})}catch(e){console.error(e);$("#playerStatus").textContent="Não consegui abrir o mapa. Confira a sincronização da cena e tente novamente."}}
+async function openMap(mode){try{if(isGM){fresh();const ok=await publish();if(!ok)throw new Error("O mapa não foi sincronizado com a cena.")}await OBR.modal.open({id:MODAL,url:BASE+"viewer.html?v=0.5.11&mode="+mode,fullScreen:true,hidePaper:true})}catch(e){console.error(e);$("#playerStatus").textContent="Não consegui abrir o mapa. Confira a sincronização da cena e tente novamente."}}
 $("#mapTitle").addEventListener("change",()=>{data.title=$("#mapTitle").value.trim();save()});
 $("#animation").addEventListener("change",()=>{data.animation=$("#animation").value;save()});
 $("#chooseMap").addEventListener("click",async()=>{const url=await chooseImage("MAP");if(url){data.mapUrl=url;save()}});
